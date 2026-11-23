@@ -36,7 +36,7 @@ export default function Home() {
           </button>
         </div>
         
-        <div className="absolute top-4 right-4 z-10 cursor-pointer">
+        <div className="absolute top-13 right-4 z-10 cursor-pointer">
           <Show when="signed-out">
             <SignInButton mode="modal">
                 <button className="bg-sunday-church text-white rounded-full font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 cursor-pointer">

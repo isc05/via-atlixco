@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import type { Feature, FeatureCollection, LineString, MultiLineString } from 'geojson';
 import { prisma } from '@/lib/prisma';
+import { getReportDisplayName } from '@/lib/report-formatting';
 
 const ATLIXCO_BOUNDS = {
   minLat: 18.84,
@@ -125,26 +126,6 @@ function findNearestStreetFeature(
   return nearestFeature;
 }
 
-function getDisplayName(
-  user: {
-    first_name: string | null;
-    last_name_paternal: string | null;
-    last_name_maternal: string | null;
-  },
-  fallback: string
-): string {
-  const name = [
-    user.first_name,
-    user.last_name_paternal,
-    user.last_name_maternal,
-  ]
-    .filter((part): part is string => Boolean(part?.trim()))
-    .map((part) => part.trim())
-    .join(' ');
-
-  return name || fallback;
-}
-
 /**
  * Uploads evidence image to Cloudinary when configured, falling back to local public storage.
  */
@@ -253,7 +234,10 @@ export async function GET() {
         title: report.IncidentTypes.name,
         latitude: Number(report.latitude),
         longitude: Number(report.longitude),
-        authorName: getDisplayName(report.Users, 'Usuario desconocido'),
+        authorName: getReportDisplayName(report.Users, 'Usuario desconocido'),
+        createdAt: report.created_at.toISOString(),
+        positiveVotes: report.positive_votes,
+        negativeVotes: report.negative_votes,
         streetSegment: streetFeatureIndex
           ? findNearestStreetFeature(
               streetFeatureIndex.byOsmId.get(report.street_osm_id) ?? [],
@@ -268,7 +252,11 @@ export async function GET() {
         title: report.IncidentTypes.name,
         latitude: Number(report.latitude),
         longitude: Number(report.longitude),
-        authorName: getDisplayName(report.Authorities.Users, 'Autoridad'),
+        authorName: getReportDisplayName(report.Authorities.Users, 'Autoridad'),
+        impactLevel: report.impact_level,
+        scheduledStartAt: report.scheduled_start_at.toISOString(),
+        scheduledEndAt: report.scheduled_end_at.toISOString(),
+        thanksCount: report.thanks_count,
         streetSegment: streetFeatureIndex
           ? findNearestStreetFeature(
               streetFeatureIndex.byName.get(normalizeStreetName(report.street_name)) ??

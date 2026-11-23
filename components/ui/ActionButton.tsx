@@ -37,7 +37,7 @@ export default function ActionButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-l-2xl px-6 py-2 text-sm font-bold tracking-wide shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:px-8 sm:text-base ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-2 text-sm font-bold tracking-wide shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:px-8 sm:text-base ${VARIANT_CLASSES[variant]} ${className}`}
     >
       {icon && (
         <span

@@ -43,3 +43,32 @@ body {
   color: var(--foreground);
   font-family: 'Source Sans Pro', Arial, Helvetica, sans-serif;
 }
+
+.leaflet-popup.report-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  border: 2px solid var(--olive-seasoning);
+  border-radius: 18px;
+  background: var(--volcano-snow);
+  color: var(--night-sky);
+  box-shadow: 0 2px 6px rgb(66 42 115 / 18%);
+}
+
+.leaflet-popup.report-popup .leaflet-popup-content {
+  margin: 4px;
+}
+
+.leaflet-popup.report-popup .leaflet-popup-tip {
+  border: 1px solid var(--olive-seasoning);
+  background: var(--volcano-snow);
+  box-shadow: none;
+}
+
+.leaflet-popup.report-popup:has(button[aria-label="Reportar este reporte"])
+  .leaflet-popup-close-button {
+  display: none;
+}
+
+.leaflet-popup.official-report-popup .leaflet-popup-content-wrapper,
+.leaflet-popup.official-report-popup .leaflet-popup-tip {
+  background: #d3baff;
+}
