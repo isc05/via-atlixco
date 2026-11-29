@@ -6,6 +6,7 @@ import {
   formatReportAuthorName,
   formatReportTime,
 } from "@/lib/report-formatting";
+import { getAccurateCurrentPosition } from "@/lib/geolocation";
 
 type VoteType = "POSITIVE" | "NEGATIVE";
 type Presentation = "popup" | "modal";
@@ -139,10 +140,15 @@ export default function ReportDetail({
     setIsVoting(true);
     setVoteError(null);
     try {
+      const position = await getAccurateCurrentPosition();
       const response = await fetch(`/reports/${reportId}/ratings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ratingType }),
+        body: JSON.stringify({
+          ratingType,
+          userLatitude: position.coords.latitude,
+          userLongitude: position.coords.longitude,
+        }),
       });
       const result = (await response.json()) as VoteResponse;
       if (!response.ok) {
@@ -314,7 +320,7 @@ export default function ReportDetail({
               }`}
             >
               {detail.badges.length > 0 ? (
-                detail.badges.slice(0, 3).map((badge, index) => (
+                detail.badges.map((badge, index) => (
                   <div
                     key={badge.id}
                     className={`grid size-8 rotate-45 place-items-center rounded-md border border-night-sky ${badgeBackgrounds[index % badgeBackgrounds.length]}`}

@@ -1,40 +1,122 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useAuth } from "@clerk/nextjs";
 import LogoViaAtlixco from "@/app/(icon)/icon.png";
 import ActionButton from "@/components/ui/ActionButton";
 import LevelProgressBar from "@/components/gamification/LevelProgressBar";
+import GamificationDrawer from "@/components/gamification/GamificationDrawer";
 import MapLoading from "@/components/map/MapLoading";
 import ReportForm from "@/components/ui/ReportForm";
 import { Show, SignInButton, UserButton } from '@clerk/nextjs';
+import type { GamificationProfile } from "@/lib/gamification";
 
 const MapViewer = dynamic(() => import("@/components/map/MapViewer"), { 
   ssr: false, 
   loading: () => <MapLoading /> 
 });
 
+interface UserGamification {
+  clerkUserId: string;
+  profile: GamificationProfile;
+}
+
 export default function Home() {
+  const { isLoaded, isSignedIn, userId } = useAuth();
   const [isReportFormOpen, setIsReportFormOpen] = useState(false);
   const [isCoverageVisible, setIsCoverageVisible] = useState(false);
+  const [isGamificationMenuOpen, setIsGamificationMenuOpen] = useState(false);
+  const [gamification, setGamification] = useState<UserGamification | null>(null);
+  const [isGamificationLoading, setIsGamificationLoading] = useState(true);
+  const [gamificationError, setGamificationError] = useState<string | null>(null);
+  const [gamificationRefreshKey, setGamificationRefreshKey] = useState(0);
+  const userGamification =
+    gamification && gamification.clerkUserId === userId
+      ? gamification.profile
+      : null;
+  const isCitizen =
+    isLoaded &&
+    Boolean(isSignedIn && userId) &&
+    userGamification?.user.role === 'CIUDADANO';
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId) return;
+
+    const controller = new AbortController();
+    const loadGamification = async () => {
+      setIsGamificationLoading(true);
+      setGamificationError(null);
+
+      try {
+        const response = await fetch("/gamification", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = (await response.json()) as GamificationProfile & { error?: string };
+        if (!response.ok) {
+          throw new Error(result.error ?? "No se pudo consultar tu gamificación.");
+        }
+        setGamification({ clerkUserId: userId, profile: result });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setGamification(null);
+          setGamificationError(
+            error instanceof Error ? error.message : "No se pudo consultar tu gamificación."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsGamificationLoading(false);
+        }
+      }
+    };
+
+    void loadGamification();
+    return () => controller.abort();
+  }, [gamificationRefreshKey, isLoaded, isSignedIn, userId]);
+
+  const handleBadgeToggled = (badgeId: number, isEquipped: boolean) => {
+    setGamification((current) =>
+      current
+        ? {
+            ...current,
+            profile: {
+              ...current.profile,
+              badges: current.profile.badges.map((badge) =>
+                badge.id === badgeId ? { ...badge, equipped: isEquipped } : badge
+              ),
+            },
+          }
+        : current
+    );
+  };
 
   return (
-    <main className="flex flex-col h-screen w-full bg-background">
+    <main className="flex flex-col h-svh w-full bg-background">
       <header className="bg-night-sky text-volcano-snow p-4 shrink-0 flex items-center justify-center">
         <Image src={LogoViaAtlixco} alt="Vía Atlixco Logo" width={32} height={32} className="h-8 w-8 mr-2 select-none" draggable={false} />
         <h1 className="text-xl font-bold">Vía Atlixco</h1>
       </header>
       
       <section className="flex-1 relative w-full overflow-hidden z-0">
-        <div className="absolute top-25 left-4 z-10">
-          {/* Diseño provisional de cómo se va a ver la GUI, 
-          conforme se añadan los componentes finales funcionales, 
-          se eliminarán estas representaciones estáticas del código*/}
-          <button className="flex bg-night-sky text-volcano-snow p-2 rounded-md shadow-md cursor-pointer">
-            <span className="material-icons-round text-3xl leading-none">menu</span>
-          </button>
-        </div>
+        {isCitizen && (
+          <div className="absolute top-25 left-4 z-10">
+            <button
+              type="button"
+              onClick={() => {
+                setIsGamificationMenuOpen(true);
+                setGamificationRefreshKey((current) => current + 1);
+              }}
+              aria-label="Abrir menú de gamificación"
+              aria-expanded={isGamificationMenuOpen}
+              className="flex cursor-pointer rounded-md bg-night-sky p-2 text-volcano-snow shadow-md"
+            >
+              <span className="material-icons-round text-3xl leading-none">menu</span>
+            </button>
+          </div>
+        )}
         
         <div className="absolute top-13 right-4 z-10 cursor-pointer">
           <Show when="signed-out">
@@ -81,11 +163,16 @@ export default function Home() {
       </section>
 
       <footer className="bg-night-sky text-volcano-snow p-6 shrink-0 flex flex-wrap-reverse items-center justify-between gap-4">
-        <div className="flex items-center gap-3 w-full md:w-1/2">
-          <LevelProgressBar/>
-        </div>
+        {isCitizen && (
+          <div className="flex items-center gap-3 w-full md:w-1/2">
+            <LevelProgressBar
+              level={userGamification?.user.collaborationLevel ?? null}
+              actionPoints={userGamification?.user.actionPoints ?? null}
+            />
+          </div>
+        )}
 
-        <div className="flex gap-4 w-full md:w-auto justify-between md:justify-end">
+        <div className="flex w-full justify-between gap-4 md:ml-auto md:w-auto md:justify-end">
           <Show when="signed-out">
             <SignInButton mode="modal">
               <ActionButton variant="misReportes">
@@ -121,6 +208,16 @@ export default function Home() {
         isOpen={isReportFormOpen}
         onClose={() => setIsReportFormOpen(false)}
       />
+      {isCitizen && (
+        <GamificationDrawer
+          isOpen={isGamificationMenuOpen}
+          isLoading={isGamificationLoading}
+          error={gamificationError}
+          profile={userGamification}
+          onClose={() => setIsGamificationMenuOpen(false)}
+          onBadgeToggled={handleBadgeToggled}
+        />
+      )}
     </main>
   );
 }

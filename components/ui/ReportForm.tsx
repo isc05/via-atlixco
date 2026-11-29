@@ -5,6 +5,7 @@ import Image from 'next/image';
 import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection, LineString, MultiLineString } from 'geojson';
 import type { IncidentTypes, Prisma } from '@/lib/generated/prisma';
+import { getAccurateCurrentPosition, MAX_GPS_ACCURACY_METERS } from '@/lib/geolocation';
 import iconDark from "@/assets/logo/icon-dark.png";
 
 type IncidentCategoryOption = Pick<
@@ -21,6 +22,18 @@ export type CreatedReportResponse = Prisma.ReportsGetPayload<{
         last_name_paternal: true;
         collaboration_level: true;
         action_points: true;
+        UserBadges: {
+          select: {
+            Badges: {
+              select: {
+                id: true;
+                name: true;
+                description: true;
+                icon_url: true;
+              };
+            };
+          };
+        };
       };
     };
   };
@@ -35,11 +48,12 @@ interface ReportFormProps {
 interface SnappedLocation {
   latitude: number;
   longitude: number;
+  accuracyMeters: number;
   street_osm_id: string;
   street_name: string | null;
 }
 
-const MAX_SNAP_DISTANCE_METERS = 60;
+const MAX_STREET_DISTANCE_METERS = 30;
 
 export default function ReportForm({
   isOpen,
@@ -121,33 +135,11 @@ export default function ReportForm({
     setLocationData(null);
 
     try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        if (typeof window === 'undefined') {
-          reject(new Error('Tu navegador no soporta geolocalización GPS.'));
-          return;
-        }
-
-        if (!window.isSecureContext) {
-          reject(
-            new Error('La ubicación requiere HTTPS o probar desde localhost (conexión segura).')
-          );
-          return;
-        }
-
-        if (!('geolocation' in navigator)) {
-          reject(new Error('Tu navegador no soporta geolocalización GPS.'));
-          return;
-        }
-
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0,
-        });
-      });
+      const position = await getAccurateCurrentPosition();
 
       const latitude = Number(position.coords.latitude.toFixed(6));
       const longitude = Number(position.coords.longitude.toFixed(6));
+      const accuracyMeters = Math.ceil(position.coords.accuracy);
 
       if (!streetsCacheRef.current) {
         const res = await fetch('/streets-atlixco.json');
@@ -199,10 +191,12 @@ export default function ReportForm({
       if (
         streetsCacheRef.current &&
         Number.isFinite(minDistanceMeters) &&
-        minDistanceMeters > MAX_SNAP_DISTANCE_METERS
+        minDistanceMeters > MAX_STREET_DISTANCE_METERS
       ) {
         setGeoStatus('error');
-        setGeoError('Debes encontrarte sobre o junto a una calle de Atlixco para reportar.');
+        setGeoError(
+          `Debes encontrarte a ${MAX_STREET_DISTANCE_METERS} m o menos de una calle de Atlixco para reportar.`
+        );
         return;
       }
 
@@ -215,6 +209,7 @@ export default function ReportForm({
       setLocationData({
         latitude,
         longitude,
+        accuracyMeters,
         street_osm_id: nearestOsmId,
         street_name: nearestStreetName,
       });
@@ -567,7 +562,7 @@ export default function ReportForm({
               <span className="truncate">
                 {geoStatus === 'locating' && 'Obteniendo ubicación GPS...'}
                 {geoStatus === 'ready' &&
-                  (locationData?.street_name ?? 'Ubicación verificada')}
+                  `${locationData?.street_name ?? 'Ubicación verificada'} · GPS ±${locationData?.accuracyMeters ?? MAX_GPS_ACCURACY_METERS} m`}
                 {geoStatus === 'error' && 'GPS no disponible'}
                 {geoStatus === 'idle' && 'Obteniendo ubicación GPS...'}
               </span>

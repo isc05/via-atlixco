@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { Prisma } from '@/lib/generated/prisma';
 import { prisma } from '@/lib/prisma';
+import { isUserActiveOrSuspensionExpired } from '@/lib/user-status';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,7 +38,7 @@ export async function POST(
 
     const dbUser = await prisma.users.findUnique({
       where: { clerk_id: clerkId },
-      select: { id: true, status: true, role: true },
+      select: { id: true, status: true, role: true, suspended_until: true },
     });
     if (!dbUser) {
       return NextResponse.json(
@@ -45,7 +46,7 @@ export async function POST(
         { status: 404 }
       );
     }
-    if (dbUser.status !== 'ACTIVE') {
+    if (!isUserActiveOrSuspensionExpired(dbUser)) {
       return NextResponse.json(
         { error: 'Tu cuenta no puede votar actualmente.' },
         { status: 403 }
@@ -69,15 +70,27 @@ export async function POST(
       typeof payload !== 'object' ||
       payload === null ||
       !('ratingType' in payload) ||
-      !isVoteType(payload.ratingType)
+      !isVoteType(payload.ratingType) ||
+      !('userLatitude' in payload) ||
+      typeof payload.userLatitude !== 'number' ||
+      !Number.isFinite(payload.userLatitude) ||
+      payload.userLatitude < -90 ||
+      payload.userLatitude > 90 ||
+      !('userLongitude' in payload) ||
+      typeof payload.userLongitude !== 'number' ||
+      !Number.isFinite(payload.userLongitude) ||
+      payload.userLongitude < -180 ||
+      payload.userLongitude > 180
     ) {
       return NextResponse.json(
-        { error: 'El voto debe ser POSITIVE o NEGATIVE.' },
+        { error: 'El voto y la ubicación GPS deben ser válidos.' },
         { status: 400 }
       );
     }
 
     const ratingType = payload.ratingType;
+    const userLatitude = payload.userLatitude;
+    const userLongitude = payload.userLongitude;
     const result = await prisma.$transaction(
       async (tx) => {
         const report = await tx.reports.findUnique({
@@ -86,6 +99,8 @@ export async function POST(
             report_type: true,
             status: true,
             expires_at: true,
+            latitude: true,
+            longitude: true,
             positive_votes: true,
             negative_votes: true,
           },
@@ -96,6 +111,24 @@ export async function POST(
         }
         if (report.status !== 'Reportado' || report.expires_at <= new Date()) {
           return { kind: 'closed' as const };
+        }
+
+        const [distanceResult] = await tx.$queryRaw<
+          Array<{ distancia: number | null }>
+        >`
+          SELECT [geo].[fn_DistanciaMetros](
+            ${report.latitude},
+            ${report.longitude},
+            ${userLatitude},
+            ${userLongitude}
+          ) AS distancia
+        `;
+
+        if (distanceResult?.distancia == null || !Number.isFinite(distanceResult.distancia)) {
+          throw new Error('La función geo.fn_DistanciaMetros no devolvió una distancia válida.');
+        }
+        if (distanceResult.distancia > 50) {
+          return { kind: 'too-far' as const };
         }
 
         const uniqueRating = {
@@ -125,8 +158,14 @@ export async function POST(
             report_id: reportId,
             user_id: dbUser.id,
             rating_type: ratingType,
+            user_latitude: userLatitude,
+            user_longitude: userLongitude,
           },
-          update: { rating_type: ratingType },
+          update: {
+            rating_type: ratingType,
+            user_latitude: userLatitude,
+            user_longitude: userLongitude,
+          },
         });
 
         const positiveVotes =
@@ -160,6 +199,12 @@ export async function POST(
       return NextResponse.json(
         { error: 'Este reporte ya no acepta votos.' },
         { status: 409 }
+      );
+    }
+    if (result.kind === 'too-far') {
+      return NextResponse.json(
+        { error: 'Debes estar a 50 m o menos del incidente para valorar este reporte.' },
+        { status: 403 }
       );
     }
 

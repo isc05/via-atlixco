@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import type { Feature, FeatureCollection, LineString, MultiLineString } from 'geojson';
 import { prisma } from '@/lib/prisma';
 import { getReportDisplayName } from '@/lib/report-formatting';
+import { isUserActiveOrSuspensionExpired } from '@/lib/user-status';
 
 const ATLIXCO_BOUNDS = {
   minLat: 18.84,
@@ -304,7 +305,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (dbUser.status !== 'ACTIVE') {
+    if (!isUserActiveOrSuspensionExpired(dbUser)) {
       return NextResponse.json(
         { error: 'Tu cuenta se encuentra suspendida o bloqueada para reportar.' },
         { status: 403 }
@@ -423,6 +424,19 @@ export async function POST(request: Request) {
             last_name_paternal: true,
             collaboration_level: true,
             action_points: true,
+            UserBadges: {
+              where: { is_equipped: true },
+              select: {
+                Badges: {
+                  select: {
+                    id: true,
+                    name: true,
+                    description: true,
+                    icon_url: true,
+                  },
+                },
+              },
+            },
           },
         },
       },

@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getReportDisplayName } from '@/lib/report-formatting';
+import { isUserActiveOrSuspensionExpired } from '@/lib/user-status';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,7 +50,12 @@ export async function GET(
       clerkId
         ? prisma.users.findUnique({
             where: { clerk_id: clerkId },
-            select: { id: true, status: true, role: true },
+            select: {
+              id: true,
+              status: true,
+              role: true,
+              suspended_until: true,
+            },
           })
         : Promise.resolve(null),
     ]);
@@ -71,7 +77,7 @@ export async function GET(
         })
       : null;
     const canVote =
-      dbUser?.status === 'ACTIVE' &&
+      (dbUser !== null && isUserActiveOrSuspensionExpired(dbUser)) &&
       dbUser.role === 'CIUDADANO' &&
       report.status === 'Reportado' &&
       report.expires_at > now;
@@ -82,7 +88,7 @@ export async function GET(
         ? 'Tu usuario todavía no está sincronizado.'
         : dbUser.role !== 'CIUDADANO'
           ? 'Solo los usuarios ciudadanos pueden votar.'
-        : dbUser.status !== 'ACTIVE'
+        : !isUserActiveOrSuspensionExpired(dbUser)
           ? 'Tu cuenta no puede votar actualmente.'
           : !canVote
             ? 'Este reporte ya no acepta votos.'

@@ -219,6 +219,7 @@ model Users {
   collaboration_level                         Int                    @default(1, map: "DF_Users_collaboration_level")
   created_at                                  DateTime               @default(dbgenerated("sysdatetime()"), map: "DF_Users_created_at")
   updated_at                                  DateTime               @default(dbgenerated("sysdatetime()"), map: "DF_Users_updated_at")
+  suspended_until                             DateTime?
   Authorities                                 Authorities?
   Denuncias_Denuncias_reported_user_idToUsers Denuncias[]            @relation("Denuncias_reported_user_idToUsers")
   Denuncias_Denuncias_reporter_user_idToUsers Denuncias[]            @relation("Denuncias_reporter_user_idToUsers")
@@ -235,7 +236,7 @@ model Users {
 model OfficialReports {
   id                   String                 @id(map: "PK_OfficialReports") @default(dbgenerated("newsequentialid()"), map: "DF_OfficialReports_id") @db.UniqueIdentifier
   authority_id         String                 @db.UniqueIdentifier
-  folio                String?                @db.NVarChar(100)
+  folio                String                 @unique(map: "UQ_OfficialReports_folio") @db.NVarChar(20)
   street_name          String                 @db.NVarChar(256)
   between_street_1     String?                @db.NVarChar(150)
   between_street_2     String?                @db.NVarChar(150)
