@@ -2,7 +2,6 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import type { GamificationProfile } from '@/lib/gamification';
-import { isUserActiveOrSuspensionExpired } from '@/lib/user-status';
 
 export async function GET() {
   try {
@@ -17,9 +16,9 @@ export async function GET() {
         id: true,
         status: true,
         role: true,
-        suspended_until: true,
         action_points: true,
         collaboration_level: true,
+        Authorities: { select: { id: true } },
       },
     });
 
@@ -29,7 +28,7 @@ export async function GET() {
         { status: 404 }
       );
     }
-    if (dbUser.role !== 'CIUDADANO') {
+    if (dbUser.role !== 'CIUDADANO' || dbUser.Authorities) {
       return NextResponse.json(
         { error: 'La gamificación solo está disponible para usuarios ciudadanos.' },
         { status: 403 }
@@ -48,7 +47,7 @@ export async function GET() {
 
     const profile: GamificationProfile = {
       user: {
-        status: isUserActiveOrSuspensionExpired(dbUser) ? 'ACTIVE' : dbUser.status,
+        status: dbUser.status,
         role: dbUser.role,
         collaborationLevel: dbUser.collaboration_level,
         actionPoints: dbUser.action_points,
@@ -106,7 +105,11 @@ export async function PATCH(request: Request) {
 
     const dbUser = await prisma.users.findUnique({
       where: { clerk_id: clerkId },
-      select: { id: true, role: true },
+      select: {
+        id: true,
+        role: true,
+        Authorities: { select: { id: true } },
+      },
     });
     if (!dbUser) {
       return NextResponse.json(
@@ -114,7 +117,7 @@ export async function PATCH(request: Request) {
         { status: 404 }
       );
     }
-    if (dbUser.role !== 'CIUDADANO') {
+    if (dbUser.role !== 'CIUDADANO' || dbUser.Authorities) {
       return NextResponse.json(
         { error: 'La gamificación solo está disponible para usuarios ciudadanos.' },
         { status: 403 }

@@ -2,7 +2,11 @@
 
 import React from 'react';
 
-export type ActionButtonVariant = 'misReportes' | 'reportar';
+export type ActionButtonVariant =
+  | 'misReportes'
+  | 'reportar'
+  | 'historial'
+  | 'notificar';
 
 interface ActionButtonProps {
   children?: React.ReactNode;
@@ -19,6 +23,10 @@ const VARIANT_CLASSES: Record<ActionButtonVariant, string> = {
   misReportes:
     'border-2 border-olive-seasoning bg-volcano-snow text-night-sky hover:opacity-90',
   reportar:
+    'border-2 border-volcano-snow bg-enphasis-red text-volcano-snow hover:opacity-90',
+  historial:
+    'border-2 border-olive-seasoning bg-volcano-snow text-night-sky hover:opacity-90',
+  notificar:
     'border-2 border-volcano-snow bg-enphasis-red text-volcano-snow hover:opacity-90',
 };
 

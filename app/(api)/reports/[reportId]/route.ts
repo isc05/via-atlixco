@@ -17,6 +17,16 @@ export async function GET(
       return NextResponse.json({ error: 'El reporte solicitado no existe.' }, { status: 404 });
     }
 
+    const now = new Date();
+    await prisma.reports.updateMany({
+      where: {
+        id: reportId,
+        status: { in: ['Reportado', 'Confirmado'] },
+        expires_at: { lte: now },
+      },
+      data: { status: 'Expirado', updated_at: now },
+    });
+
     const { userId: clerkId } = await auth();
     const [report, dbUser] = await Promise.all([
       prisma.reports.findUnique({
@@ -55,6 +65,9 @@ export async function GET(
               status: true,
               role: true,
               suspended_until: true,
+              Authorities: {
+                select: { is_verified: true },
+              },
             },
           })
         : Promise.resolve(null),
@@ -64,7 +77,6 @@ export async function GET(
       return NextResponse.json({ error: 'El reporte solicitado no existe.' }, { status: 404 });
     }
 
-    const now = new Date();
     const rating = dbUser
       ? await prisma.reportRatings.findUnique({
           where: {
@@ -106,6 +118,7 @@ export async function GET(
         status: report.status,
         evidencePhotoUrl: report.evidence_photo_url,
         createdAt: report.created_at.toISOString(),
+        expiresAt: report.expires_at.toISOString(),
         authorName: getReportDisplayName(report.Users, 'Usuario desconocido'),
         collaborationLevel: report.Users.collaboration_level,
         actionPoints: report.Users.action_points,
@@ -120,6 +133,9 @@ export async function GET(
         userVote,
         canVote,
         voteDisabledMessage,
+        canManageStatus:
+          dbUser?.role === 'AUTORIDAD' &&
+          dbUser.Authorities?.is_verified === true,
       },
       { status: 200 }
     );

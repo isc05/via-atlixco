@@ -10,8 +10,11 @@ import LevelProgressBar from "@/components/gamification/LevelProgressBar";
 import GamificationDrawer from "@/components/gamification/GamificationDrawer";
 import MapLoading from "@/components/map/MapLoading";
 import ReportForm from "@/components/ui/ReportForm";
+import OfficialClosureForm from "@/components/ui/OfficialClosureForm";
+import OfficialClosuresPanel from "@/components/ui/OfficialClosuresPanel";
 import { Show, SignInButton, UserButton } from '@clerk/nextjs';
 import type { GamificationProfile } from "@/lib/gamification";
+import type { SelectedStreetLocation } from "@/lib/street-selection";
 
 const MapViewer = dynamic(() => import("@/components/map/MapViewer"), { 
   ssr: false, 
@@ -23,6 +26,27 @@ interface UserGamification {
   profile: GamificationProfile;
 }
 
+interface OfficialClosureSummary {
+  id: string;
+  folio: string | null;
+  streetName: string;
+  betweenStreet1: string | null;
+  betweenStreet2: string | null;
+  category: string;
+  scheduledStartAt: string;
+  scheduledEndAt: string;
+  impactLevel: string;
+  alternativeRoute: string | null;
+  affectedTransport: string | null;
+  status: string;
+}
+
+interface AuthorityWorkspace {
+  clerkUserId: string;
+  canScheduleClosures: boolean;
+  closures: OfficialClosureSummary[];
+}
+
 export default function Home() {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const [isReportFormOpen, setIsReportFormOpen] = useState(false);
@@ -32,6 +56,25 @@ export default function Home() {
   const [isGamificationLoading, setIsGamificationLoading] = useState(true);
   const [gamificationError, setGamificationError] = useState<string | null>(null);
   const [gamificationRefreshKey, setGamificationRefreshKey] = useState(0);
+  const [authorityWorkspace, setAuthorityWorkspace] =
+    useState<AuthorityWorkspace | null>(null);
+  const [authorityError, setAuthorityError] = useState<string | null>(null);
+  const [isAuthorityLoading, setIsAuthorityLoading] = useState(true);
+  const [officialClosuresRefreshKey, setOfficialClosuresRefreshKey] = useState(0);
+  const [isOfficialClosuresOpen, setIsOfficialClosuresOpen] = useState(false);
+  const [isOfficialClosureFormOpen, setIsOfficialClosureFormOpen] = useState(false);
+  const [isOfficialClosureFlowActive, setIsOfficialClosureFlowActive] =
+    useState(false);
+  const [mapSelectionTarget, setMapSelectionTarget] = useState<
+    'tramo' | 'desvio' | null
+  >(null);
+  const [isOfficialLocationConfirmed, setIsOfficialLocationConfirmed] =
+    useState(false);
+  const [selectedOfficialLocation, setSelectedOfficialLocation] =
+    useState<SelectedStreetLocation | null>(null);
+  const [detourStreets, setDetourStreets] = useState<string[]>([]);
+  const [pendingDetourLocation, setPendingDetourLocation] =
+    useState<SelectedStreetLocation | null>(null);
   const userGamification =
     gamification && gamification.clerkUserId === userId
       ? gamification.profile
@@ -40,6 +83,84 @@ export default function Home() {
     isLoaded &&
     Boolean(isSignedIn && userId) &&
     userGamification?.user.role === 'CIUDADANO';
+  const currentAuthorityWorkspace =
+    authorityWorkspace?.clerkUserId === userId ? authorityWorkspace : null;
+  const isAuthority = Boolean(currentAuthorityWorkspace);
+
+  const openNewOfficialClosure = () => {
+    setIsOfficialClosuresOpen(false);
+    setSelectedOfficialLocation(null);
+    setIsOfficialLocationConfirmed(false);
+    setDetourStreets([]);
+    setPendingDetourLocation(null);
+    setMapSelectionTarget(null);
+    setIsOfficialClosureFlowActive(true);
+    setIsOfficialClosureFormOpen(true);
+  };
+
+  const closeOfficialClosureForm = () => {
+    setIsOfficialClosureFormOpen(false);
+    setIsOfficialClosureFlowActive(false);
+    setMapSelectionTarget(null);
+    setSelectedOfficialLocation(null);
+    setIsOfficialLocationConfirmed(false);
+    setDetourStreets([]);
+    setPendingDetourLocation(null);
+  };
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId) return;
+
+    const controller = new AbortController();
+    const loadAuthorityWorkspace = async () => {
+      setIsAuthorityLoading(true);
+      setAuthorityError(null);
+
+      try {
+        const response = await fetch("/official-reports", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = (await response.json()) as
+          | { canScheduleClosures: boolean; closures: OfficialClosureSummary[] }
+          | { error?: string };
+
+        if (response.status === 403) {
+          setAuthorityWorkspace(null);
+          return;
+        }
+        if (!response.ok || !("closures" in result)) {
+          throw new Error(
+            "error" in result
+              ? result.error ?? "No se pudo consultar la información de autoridad."
+              : "No se pudo consultar la información de autoridad."
+          );
+        }
+
+        setAuthorityWorkspace({
+          clerkUserId: userId,
+          canScheduleClosures: result.canScheduleClosures,
+          closures: result.closures,
+        });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setAuthorityWorkspace(null);
+          setAuthorityError(
+            error instanceof Error
+              ? error.message
+              : "No se pudo consultar la información de autoridad."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsAuthorityLoading(false);
+        }
+      }
+    };
+
+    void loadAuthorityWorkspace();
+    return () => controller.abort();
+  }, [isLoaded, isSignedIn, officialClosuresRefreshKey, userId]);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId) return;
@@ -159,7 +280,56 @@ export default function Home() {
         </div>
 
         {/* El componente del mapa hereda el alto del contenedor 'flex-1' */}
-        <MapViewer showCoverage={isCoverageVisible} />
+        <MapViewer
+          showCoverage={isCoverageVisible}
+          onGamificationChanged={() =>
+            setGamificationRefreshKey((current) => current + 1)
+          }
+          selectionTarget={mapSelectionTarget}
+          selectedOfficialLocation={selectedOfficialLocation}
+          isOfficialLocationConfirmed={isOfficialLocationConfirmed}
+          detourStreets={detourStreets}
+          onOfficialStreetSelected={(target, location) => {
+            setMapSelectionTarget(null);
+            if (target === 'tramo') {
+              setSelectedOfficialLocation(location);
+              setIsOfficialLocationConfirmed(false);
+              setIsOfficialClosureFormOpen(false);
+            } else {
+              setPendingDetourLocation(location);
+              setIsOfficialClosureFormOpen(false);
+            }
+          }}
+          pendingDetourLocation={pendingDetourLocation}
+          onConfirmOfficialLocation={() => {
+            setIsOfficialLocationConfirmed(true);
+            setIsOfficialClosureFormOpen(true);
+          }}
+          onConfirmDetourLocation={() => {
+            if (pendingDetourLocation) {
+              setDetourStreets((current) =>
+                Array.from(new Set([...current, pendingDetourLocation.streetName]))
+              );
+            }
+            setPendingDetourLocation(null);
+            setIsOfficialClosureFormOpen(true);
+          }}
+          onChangeOfficialLocation={() => {
+            setSelectedOfficialLocation(null);
+            setIsOfficialLocationConfirmed(false);
+            setMapSelectionTarget('tramo');
+            setIsOfficialClosureFormOpen(false);
+          }}
+          onChangeDetourLocation={() => {
+            setPendingDetourLocation(null);
+            setMapSelectionTarget('desvio');
+            setIsOfficialClosureFormOpen(false);
+          }}
+          onCancelStreetSelection={() => {
+            setMapSelectionTarget(null);
+            setIsOfficialClosureFormOpen(true);
+          }}
+        />
       </section>
 
       <footer className="bg-night-sky text-volcano-snow p-6 shrink-0 flex flex-wrap-reverse items-center justify-between gap-4">
@@ -172,7 +342,7 @@ export default function Home() {
           </div>
         )}
 
-        <div className="flex w-full justify-between gap-4 md:ml-auto md:w-auto md:justify-end">
+        <div className="flex w-full flex-wrap justify-between gap-3 md:ml-auto md:w-auto md:justify-end">
           <Show when="signed-out">
             <SignInButton mode="modal">
               <ActionButton variant="misReportes">
@@ -187,20 +357,42 @@ export default function Home() {
               </ActionButton>
             </SignInButton>
           </Show>
-
-          <Show when="signed-in">
+          {isCitizen && (
             <ActionButton variant="misReportes">
               Mis reportes
             </ActionButton>
-          </Show>
-          <Show when="signed-in">
+          )}
+          {isCitizen && (
             <ActionButton
               variant="reportar"
               onClick={() => setIsReportFormOpen(true)}
             >
               Reportar
             </ActionButton>
-          </Show>
+          )}
+          {isAuthority && (
+            <>
+              <ActionButton
+                variant="historial"
+                icon="fact_check"
+                onClick={() => {
+                  setIsOfficialClosuresOpen(true);
+                  setOfficialClosuresRefreshKey((current) => current + 1);
+                }}
+              >
+                Historial
+              </ActionButton>
+              {currentAuthorityWorkspace?.canScheduleClosures && (
+                <ActionButton
+                  variant="notificar"
+                  icon="campaign"
+                  onClick={openNewOfficialClosure}
+                >
+                  Notificar
+                </ActionButton>
+              )}
+            </>
+          )}
         </div>
         
       </footer>
@@ -217,6 +409,62 @@ export default function Home() {
           onClose={() => setIsGamificationMenuOpen(false)}
           onBadgeToggled={handleBadgeToggled}
         />
+      )}
+      {isAuthority && isOfficialClosureFlowActive && (
+        <OfficialClosureForm
+          isOpen={isOfficialClosureFormOpen}
+          selectedLocation={selectedOfficialLocation}
+          isLocationConfirmed={isOfficialLocationConfirmed}
+          detourStreets={detourStreets}
+          onClose={closeOfficialClosureForm}
+          onSelectMap={(target) => {
+            if (target === 'tramo') {
+              setSelectedOfficialLocation(null);
+              setIsOfficialLocationConfirmed(false);
+            }
+            setMapSelectionTarget(target);
+            setIsOfficialClosureFormOpen(false);
+          }}
+          onSearchLocation={(location) => {
+            setSelectedOfficialLocation(location);
+            setIsOfficialLocationConfirmed(false);
+            setIsOfficialClosureFormOpen(false);
+          }}
+          onStreetLimitsChanged={(limits) =>
+            setSelectedOfficialLocation((current) =>
+              current ? { ...current, ...limits } : current
+            )
+          }
+          onSearchDetour={(location) => {
+            setPendingDetourLocation(location);
+            setIsOfficialClosureFormOpen(false);
+          }}
+          onDetourStreetsChange={setDetourStreets}
+          onCreated={() =>
+            setOfficialClosuresRefreshKey((current) => current + 1)
+          }
+        />
+      )}
+      {isAuthority && (
+        <OfficialClosuresPanel
+          isOpen={isOfficialClosuresOpen}
+          canScheduleClosures={
+            currentAuthorityWorkspace?.canScheduleClosures ?? false
+          }
+          closures={currentAuthorityWorkspace?.closures ?? []}
+          isLoading={isAuthorityLoading}
+          error={authorityError}
+          onClose={() => setIsOfficialClosuresOpen(false)}
+          onSchedule={openNewOfficialClosure}
+        />
+      )}
+      {authorityError && isSignedIn && !isAuthority && (
+        <p
+          role="alert"
+          className="fixed bottom-4 right-4 z-1400 m-0 max-w-sm rounded-lg bg-enphasis-red px-4 py-3 text-sm font-semibold text-volcano-snow shadow-lg"
+        >
+          {authorityError}
+        </p>
       )}
     </main>
   );

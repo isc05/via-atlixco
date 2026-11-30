@@ -249,7 +249,7 @@ model OfficialReports {
   impact_level         String                 @db.NVarChar(50)
   alternative_route    String?                @db.NVarChar(500)
   affected_transport   String?                @db.NVarChar(500)
-  status               String                 @default("Reportado", map: "DF_OfficialReports_status") @db.NVarChar(20)
+  status               String                 @default("N'Notificado'", map: "DF_OfficialReports_status") @db.NVarChar(20)
   created_at           DateTime               @default(dbgenerated("sysdatetime()"), map: "DF_OfficialReports_created_at")
   updated_at           DateTime               @default(dbgenerated("sysdatetime()"), map: "DF_OfficialReports_updated_at")
   thanks_count         Int                    @default(0, map: "DF_OfficialReports_thanks_count")

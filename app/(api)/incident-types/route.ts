@@ -1,17 +1,27 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { OFFICIAL_CLOSURE_CATEGORIES } from '@/lib/official-closure-language';
 
 /**
  * GET /incident-types
- * Retrieves active road closure categories available for citizen reports (RF-13).
+ * Retrieves the active closure categories available to the requested audience.
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const audience = new URL(request.url).searchParams.get('for');
+    const isAuthorityAudience = audience === 'authority';
+    const availableFor =
+      isAuthorityAudience
+        ? ['AUTORIDAD', 'AMBOS']
+        : ['CIUDADANO', 'AMBOS'];
     const incidentTypes = await prisma.incidentTypes.findMany({
       where: {
         available_for: {
-          in: ['CIUDADANO', 'AMBOS'],
+          in: availableFor,
         },
+        ...(isAuthorityAudience && {
+          code: { in: Object.keys(OFFICIAL_CLOSURE_CATEGORIES) },
+        }),
       },
       orderBy: {
         id: 'asc',

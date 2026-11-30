@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import type { Feature, FeatureCollection, LineString, MultiLineString } from 'geojson';
 import { prisma } from '@/lib/prisma';
 import { getReportDisplayName } from '@/lib/report-formatting';
+import { findStreetFeatureAtLocation } from '@/lib/street-selection';
 import { isUserActiveOrSuspensionExpired } from '@/lib/user-status';
 
 const ATLIXCO_BOUNDS = {
@@ -21,7 +22,6 @@ type StreetFeature = Feature<LineString | MultiLineString>;
 interface StreetFeatureIndex {
   features: StreetFeature[];
   byOsmId: Map<string, StreetFeature[]>;
-  byName: Map<string, StreetFeature[]>;
 }
 
 let streetFeatureIndexPromise: Promise<StreetFeatureIndex> | null = null;
@@ -36,10 +36,6 @@ function getStreetOsmId(feature: StreetFeature): string | null {
     feature.id;
 
   return String(rawId ?? '') || null;
-}
-
-function normalizeStreetName(name: string): string {
-  return name.trim().toLocaleLowerCase();
 }
 
 function addFeatureToIndex(
@@ -71,26 +67,15 @@ function getStreetFeatureIndex(): Promise<StreetFeatureIndex> {
             feature.geometry?.type === 'MultiLineString'
         );
         const byOsmId = new Map<string, StreetFeature[]>();
-        const byName = new Map<string, StreetFeature[]>();
 
         for (const feature of features) {
           const osmId = getStreetOsmId(feature);
           if (osmId) {
             addFeatureToIndex(byOsmId, osmId, feature);
           }
-
-          const properties = feature.properties ?? {};
-          const names = Array.isArray(properties.name)
-            ? properties.name
-            : [properties.name];
-          for (const name of names) {
-            if (typeof name === 'string' && name.trim()) {
-              addFeatureToIndex(byName, normalizeStreetName(name), feature);
-            }
-          }
         }
 
-        return { features, byOsmId, byName };
+        return { features, byOsmId };
       })
       .catch((error: unknown) => {
         streetFeatureIndexPromise = null;
@@ -179,6 +164,26 @@ async function storeEvidencePhoto(file: File): Promise<string> {
 export async function GET() {
   try {
     const now = new Date();
+    await prisma.reports.updateMany({
+      where: {
+        status: { in: ['Reportado', 'Confirmado'] },
+        expires_at: { lte: now },
+      },
+      data: { status: 'Expirado', updated_at: now },
+    });
+
+    const { userId: clerkId } = await auth();
+    const viewer = clerkId
+      ? await prisma.users.findUnique({
+          where: { clerk_id: clerkId },
+          select: {
+            id: true,
+            role: true,
+            status: true,
+            Authorities: { select: { id: true } },
+          },
+        })
+      : null;
     const [citizenReports, officialReports] = await Promise.all([
       prisma.reports.findMany({
         where: {
@@ -201,7 +206,7 @@ export async function GET() {
       }),
       prisma.officialReports.findMany({
         where: {
-          status: { in: ['Reportado', 'Confirmado'] },
+          status: { in: ['Notificado', 'Confirmado'] },
           scheduled_end_at: { gt: now },
         },
         orderBy: { created_at: 'desc' },
@@ -227,6 +232,26 @@ export async function GET() {
       citizenReports.length > 0 || officialReports.length > 0
         ? await getStreetFeatureIndex()
         : null;
+    const thankedOfficialReports =
+      viewer && officialReports.length > 0
+        ? await prisma.officialReportThanks.findMany({
+            where: {
+              user_id: viewer.id,
+              official_report_id: {
+                in: officialReports.map((report) => report.id),
+              },
+            },
+            select: { official_report_id: true },
+          })
+        : [];
+    const thankedOfficialReportIds = new Set(
+      thankedOfficialReports.map((thanks) => thanks.official_report_id)
+    );
+    const canThankOfficialReports = Boolean(
+      viewer?.role === 'CIUDADANO' &&
+        !viewer.Authorities &&
+        viewer.status === 'ACTIVE'
+    );
 
     const mapReports = [
       ...citizenReports.map((report) => ({
@@ -254,17 +279,28 @@ export async function GET() {
         latitude: Number(report.latitude),
         longitude: Number(report.longitude),
         authorName: getReportDisplayName(report.Authorities.Users, 'Autoridad'),
+        folio: report.folio,
+        streetName: report.street_name,
+        betweenStreet1: report.between_street_1,
+        betweenStreet2: report.between_street_2,
         impactLevel: report.impact_level,
+        alternativeRoute: report.alternative_route ?? 'Ninguna',
+        affectedTransport: report.affected_transport ?? 'Ninguna',
+        status: report.status,
         scheduledStartAt: report.scheduled_start_at.toISOString(),
         scheduledEndAt: report.scheduled_end_at.toISOString(),
+        createdAt: report.created_at.toISOString(),
         thanksCount: report.thanks_count,
+        canThank: canThankOfficialReports,
+        hasThanked: thankedOfficialReportIds.has(report.id),
         streetSegment: streetFeatureIndex
-          ? findNearestStreetFeature(
-              streetFeatureIndex.byName.get(normalizeStreetName(report.street_name)) ??
-                streetFeatureIndex.features,
-              Number(report.latitude),
-              Number(report.longitude)
-            )
+          ? findStreetFeatureAtLocation(streetFeatureIndex.features, {
+              streetName: report.street_name,
+              latitude: Number(report.latitude),
+              longitude: Number(report.longitude),
+              limitStreetA: report.between_street_1 ?? undefined,
+              limitStreetB: report.between_street_2 ?? undefined,
+            })
           : null,
       })),
     ];

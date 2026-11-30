@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   formatReportAuthorName,
@@ -10,6 +10,7 @@ import { getAccurateCurrentPosition } from "@/lib/geolocation";
 
 type VoteType = "POSITIVE" | "NEGATIVE";
 type Presentation = "popup" | "modal";
+type CitizenReportStatus = "Reportado" | "Confirmado" | "Vía Libre" | "Falso" | "Expirado";
 
 interface ReportBadge {
   id: string;
@@ -18,14 +19,21 @@ interface ReportBadge {
   iconUrl: string;
 }
 
+interface StatusChangeResponse {
+  status?: string;
+  error?: string;
+}
+
 interface ReportDetailData {
   id: string;
   title: string;
   description: string | null;
   streetName: string | null;
   status: string;
+  canManageStatus: boolean;
   evidencePhotoUrl: string | null;
   createdAt: string;
+  expiresAt: string;
   authorName: string;
   collaborationLevel: number;
   actionPoints: number;
@@ -46,6 +54,7 @@ interface ReportDetailProps {
     positiveVotes: number,
     negativeVotes: number
   ) => void;
+  onStatusChanged: (reportId: string, status: CitizenReportStatus) => void;
 }
 
 interface VoteResponse {
@@ -55,25 +64,64 @@ interface VoteResponse {
   error?: string;
 }
 
-const badgeBackgrounds = [
-  "bg-[#d3baff]",
-  "bg-sunday-church",
-  "bg-tourist-flower",
-] as const;
+interface BadgeTooltip {
+  id: string;
+  name: string;
+  left: number;
+  top: number;
+  maxWidth: number;
+  anchorX: number;
+  boundaryLeft: number;
+  boundaryRight: number;
+}
+
+function formatExpirationDateTime(value: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "America/Mexico_City",
+  }).format(new Date(value));
+}
+
+function getAvailableStatusChanges(status: string): CitizenReportStatus[] {
+  if (status === "Reportado") return ["Confirmado", "Falso"];
+  if (status === "Confirmado") return ["Vía Libre"];
+  return [];
+}
+
+function isCitizenReportStatus(value: unknown): value is CitizenReportStatus {
+  return (
+    value === "Reportado" ||
+    value === "Confirmado" ||
+    value === "Vía Libre" ||
+    value === "Falso" ||
+    value === "Expirado"
+  );
+}
 
 export default function ReportDetail({
   reportId,
   presentation,
   onClose,
   onVotesChanged,
+  onStatusChanged,
 }: ReportDetailProps) {
   const [detail, setDetail] = useState<ReportDetailData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [voteError, setVoteError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isVoting, setIsVoting] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [hasImageError, setHasImageError] = useState(false);
   const [isImageExpanded, setIsImageExpanded] = useState(false);
+  const [badgeTooltip, setBadgeTooltip] = useState<BadgeTooltip | null>(null);
+  const badgeListRef = useRef<HTMLDivElement>(null);
+  const badgeTooltipRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -126,6 +174,8 @@ export default function ReportDetail({
       if (event.key === "Escape") {
         if (isImageExpanded) {
           setIsImageExpanded(false);
+        } else if (badgeTooltip) {
+          setBadgeTooltip(null);
         } else if (presentation === "modal") {
           onClose();
         }
@@ -134,7 +184,78 @@ export default function ReportDetail({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isImageExpanded, onClose, presentation]);
+  }, [badgeTooltip, isImageExpanded, onClose, presentation]);
+
+  useEffect(() => {
+    if (!badgeTooltip) return;
+
+    const closeBadgePopup = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !badgeListRef.current?.contains(event.target)
+      ) {
+        setBadgeTooltip(null);
+      }
+    };
+
+    const closeOnLayoutChange = () => setBadgeTooltip(null);
+    document.addEventListener("pointerdown", closeBadgePopup);
+    document.addEventListener("scroll", closeOnLayoutChange, true);
+    window.addEventListener("resize", closeOnLayoutChange);
+    return () => {
+      document.removeEventListener("pointerdown", closeBadgePopup);
+      document.removeEventListener("scroll", closeOnLayoutChange, true);
+      window.removeEventListener("resize", closeOnLayoutChange);
+    };
+  }, [badgeTooltip]);
+
+  useLayoutEffect(() => {
+    const tooltip = badgeTooltipRef.current;
+    if (!badgeTooltip || !tooltip) return;
+
+    const tooltipWidth = tooltip.getBoundingClientRect().width;
+    const left = Math.max(
+      badgeTooltip.boundaryLeft,
+      Math.min(
+        badgeTooltip.anchorX - tooltipWidth / 2,
+        badgeTooltip.boundaryRight - tooltipWidth
+      )
+    );
+    if (Math.abs(left - badgeTooltip.left) > 0.5) {
+      setBadgeTooltip((current) =>
+        current?.id === badgeTooltip.id ? { ...current, left } : current
+      );
+    }
+  }, [badgeTooltip]);
+
+  const toggleBadgeTooltip = (
+    badge: ReportBadge,
+    button: HTMLButtonElement
+  ) => {
+    if (badgeTooltip?.id === badge.id) {
+      setBadgeTooltip(null);
+      return;
+    }
+
+    const badgeListBounds = badgeListRef.current?.getBoundingClientRect();
+    if (!badgeListBounds) {
+      setBadgeTooltip(null);
+      return;
+    }
+
+    const badgeBounds = button.getBoundingClientRect();
+    const maxWidth = Math.min(192, badgeListBounds.width);
+    setBadgeTooltip({
+      id: badge.id,
+      name: badge.name,
+      left: badgeListBounds.left,
+      top: badgeBounds.top - 6,
+      maxWidth,
+      anchorX: badgeBounds.left + badgeBounds.width / 2,
+      boundaryLeft: badgeListBounds.left,
+      boundaryRight: badgeListBounds.right,
+    });
+  };
 
   const submitVote = async (ratingType: VoteType) => {
     setIsVoting(true);
@@ -188,6 +309,52 @@ export default function ReportDetail({
     }
   };
 
+  const updateStatus = async (status: string) => {
+    if (
+      !detail?.canManageStatus ||
+      isUpdatingStatus ||
+      !isCitizenReportStatus(status) ||
+      !getAvailableStatusChanges(detail.status).includes(status)
+    ) {
+      return;
+    }
+
+    setIsUpdatingStatus(true);
+    setStatusError(null);
+    try {
+      const response = await fetch(`/reports/${reportId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const result = (await response.json()) as StatusChangeResponse;
+      if (!response.ok) {
+        throw new Error(result.error ?? "No se pudo cambiar el estado.");
+      }
+      const updatedStatus = result.status;
+      if (!isCitizenReportStatus(updatedStatus) || updatedStatus !== status) {
+        throw new Error("La respuesta del servidor contiene un estado inválido.");
+      }
+
+      setDetail((current) =>
+        current ? { ...current, status: updatedStatus } : current
+      );
+      onStatusChanged(reportId, updatedStatus);
+    } catch (error) {
+      setStatusError(
+        error instanceof Error
+          ? error.message
+          : "Ocurrió un error al cambiar el estado."
+      );
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const availableStatusChanges = detail
+    ? getAvailableStatusChanges(detail.status)
+    : [];
+
   const panel = (
     <article
       className={`flex max-h-[calc(100dvh-32px)] flex-col overflow-y-auto rounded-3xl bg-volcano-snow text-night-sky shadow-xl ${
@@ -200,7 +367,9 @@ export default function ReportDetail({
       <header className="flex items-center justify-between gap-2">
         <h2
           id={`report-detail-title-${reportId}`}
-          className="m-0 text-lg font-semibold text-tourist-flower"
+          className={`m-0 font-semibold text-tourist-flower ${
+            presentation === "popup" ? "text-lg" : "text-xl"
+          }`}
         >
           Detalle del reporte
         </h2>
@@ -256,7 +425,11 @@ export default function ReportDetail({
                   onError={() => setHasImageError(true)}
                 />
               ) : (
-                <div className="flex size-full flex-col items-center justify-center gap-1 text-center text-xs text-night-sky/70">
+                <div
+                  className={`flex size-full flex-col items-center justify-center gap-1 text-center text-night-sky/70 ${
+                    presentation === "popup" ? "text-xs" : "text-sm"
+                  }`}
+                >
                   <span className="material-icons-round text-3xl" aria-hidden="true">
                     image_not_supported
                   </span>
@@ -279,21 +452,33 @@ export default function ReportDetail({
             <div className="min-w-0">
               <h3
                 className={`m-0! border-b-2 border-olive-seasoning pb-1 leading-tight font-semibold text-night-sky ${
-                  presentation === "popup" ? "text-lg" : "text-xl"
+                  presentation === "popup" ? "text-lg" : "text-2xl"
                 }`}
               >
                 {detail.title}
               </h3>
-              <p className="m-0! border-b-2 border-olive-seasoning py-2 text-xs leading-snug">
+              <p
+                className={`m-0! border-b-2 border-olive-seasoning py-2 leading-snug ${
+                  presentation === "popup" ? "text-xs" : "text-sm"
+                }`}
+              >
                 {detail.description || "Sin descripción."}
               </p>
-              <p className="m-0! pt-2 text-xs leading-snug">
+              <p
+                className={`m-0! pt-2 leading-snug ${
+                  presentation === "popup" ? "text-xs" : "text-sm"
+                }`}
+              >
                 {detail.streetName || "Ubicación no disponible"}
               </p>
             </div>
           </section>
 
-          <p className="m-0! text-xs">
+          <p
+            className={`m-0! ${
+              presentation === "popup" ? "text-xs" : "text-sm"
+            }`}
+          >
             Reportado por:{" "}
             <span className="text-tourist-flower">
               {formatReportAuthorName(detail.authorName)}
@@ -303,13 +488,27 @@ export default function ReportDetail({
               {formatReportTime(detail.createdAt)}
             </time>
           </p>
+          <p
+            className={`m-0! ${
+              presentation === "popup" ? "text-xs" : "text-sm"
+            }`}
+          >
+            Vigente hasta:{" "}
+            <time className="text-tourist-flower" dateTime={detail.expiresAt}>
+              {formatExpirationDateTime(detail.expiresAt)}
+            </time>
+          </p>
 
           <section
             className={`rounded-lg border-2 border-sunday-church ${
               presentation === "popup" ? "p-1" : "p-2"
             }`}
           >
-            <p className="m-0! text-xs">
+            <p
+              className={`m-0! ${
+                presentation === "popup" ? "text-xs" : "text-sm"
+              }`}
+            >
               Nivel {detail.collaborationLevel} - {detail.actionPoints} pa
             </p>
             <div
@@ -318,22 +517,35 @@ export default function ReportDetail({
                   ? "min-h-11 gap-2 px-1 py-1"
                   : "min-h-12 gap-4 px-2 py-2"
               }`}
+              ref={badgeListRef}
             >
               {detail.badges.length > 0 ? (
-                detail.badges.map((badge, index) => (
-                  <div
-                    key={badge.id}
-                    className={`grid size-8 rotate-45 place-items-center rounded-md border border-night-sky ${badgeBackgrounds[index % badgeBackgrounds.length]}`}
-                    title={`${badge.name}: ${badge.description}`}
-                  >
-                    {/* See evidence image note above: badge URLs can also be arbitrary database URLs. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={badge.iconUrl}
-                      alt={badge.name}
-                      loading="lazy"
-                      className="size-5 -rotate-45 object-contain"
-                    />
+                detail.badges.map((badge) => (
+                  <div key={badge.id} className="relative">
+                    <button
+                      type="button"
+                      aria-label={`Mostrar insignia ${badge.name}`}
+                      aria-expanded={badgeTooltip?.id === badge.id}
+                      aria-describedby={
+                        badgeTooltip?.id === badge.id
+                          ? `report-badge-name-${badge.id}`
+                          : undefined
+                      }
+                      onClick={(event) =>
+                        toggleBadgeTooltip(badge, event.currentTarget)
+                      }
+                      className="grid size-8 rotate-45 cursor-pointer place-items-center overflow-hidden rounded-md border border-night-sky bg-[#d3baff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night-sky"
+                    >
+                      {/* Badge icon URLs are stored in the database and may use arbitrary hosts. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={badge.iconUrl}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        className="size-full -rotate-45 object-contain"
+                      />
+                    </button>
                   </div>
                 ))
               ) : (
@@ -343,14 +555,64 @@ export default function ReportDetail({
           </section>
 
           <section>
-            <p className="m-0! text-xs">Status</p>
+            <p
+              className={`m-0! ${
+                presentation === "popup" ? "text-xs" : "text-sm"
+              }`}
+            >
+              Status
+            </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 rounded-xl bg-[#d3baff] px-2 py-1 text-xs">
-                <span className="material-icons-round text-lg" aria-hidden="true">
-                  emergency_share
+              {detail.canManageStatus && availableStatusChanges.length > 0 ? (
+                <label
+                  className={`inline-flex items-center gap-1 rounded-xl bg-night-sky-light px-2 py-1 ${
+                    presentation === "popup" ? "text-xs" : "text-sm"
+                  } ${isUpdatingStatus ? "opacity-70" : ""}`}
+                >
+                  <span
+                    className="material-icons-round text-lg"
+                    aria-hidden="true"
+                  >
+                    emergency_share
+                  </span>
+                  <select
+                    aria-label={`Cambiar estado del reporte. Actual: ${detail.status}`}
+                    value={detail.status}
+                    disabled={isUpdatingStatus}
+                    onChange={(event) => void updateStatus(event.target.value)}
+                    className="max-w-36 cursor-pointer appearance-none bg-transparent font-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night-sky disabled:cursor-wait"
+                  >
+                    <option value={detail.status} disabled>
+                      {isUpdatingStatus ? "Actualizando..." : detail.status}
+                    </option>
+                    {availableStatusChanges.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                  <span
+                    className="material-icons-round pointer-events-none -ml-1 text-base"
+                    aria-hidden="true"
+                  >
+                    expand_more
+                  </span>
+                </label>
+              ) : (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-xl bg-night-sky-light px-2 py-1 ${
+                    presentation === "popup" ? "text-xs" : "text-sm"
+                  }`}
+                >
+                  <span
+                    className="material-icons-round text-lg"
+                    aria-hidden="true"
+                  >
+                    emergency_share
+                  </span>
+                  {detail.status}
                 </span>
-                {detail.status}
-              </span>
+              )}
               <div className="flex items-center gap-2">
                 <VoteButton
                   type="POSITIVE"
@@ -368,9 +630,23 @@ export default function ReportDetail({
                 />
               </div>
             </div>
+            {statusError && (
+              <p
+                role="alert"
+                className={`m-0! mt-1 text-enphasis-red ${
+                  presentation === "popup" ? "text-xs" : "text-sm"
+                }`}
+              >
+                {statusError}
+              </p>
+            )}
           </section>
           {!detail.canVote && detail.voteDisabledMessage && (
-            <p className="m-0! text-xs text-night-sky/70">
+            <p
+              className={`m-0! text-night-sky/70 ${
+                presentation === "popup" ? "text-xs" : "text-sm"
+              }`}
+            >
               {detail.voteDisabledMessage}
             </p>
           )}
@@ -422,10 +698,31 @@ export default function ReportDetail({
         )
       : null;
 
+  const badgeNameTooltip =
+    badgeTooltip && typeof document !== "undefined"
+      ? createPortal(
+          <span
+            id={`report-badge-name-${badgeTooltip.id}`}
+            role="tooltip"
+            ref={badgeTooltipRef}
+            className="pointer-events-none fixed z-2100 -translate-y-full rounded-md bg-night-sky px-2 py-1 text-xs font-semibold text-volcano-snow shadow-lg"
+            style={{
+              left: badgeTooltip.left,
+              top: badgeTooltip.top,
+              maxWidth: badgeTooltip.maxWidth,
+            }}
+          >
+            {badgeTooltip.name}
+          </span>,
+          document.body
+        )
+      : null;
+
   if (presentation === "popup") {
     return (
       <>
         {panel}
+        {badgeNameTooltip}
         {expandedImage}
       </>
     );
@@ -448,6 +745,7 @@ export default function ReportDetail({
         </div>,
         document.body
       )}
+      {badgeNameTooltip}
       {expandedImage}
     </>
   );
