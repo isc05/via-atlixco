@@ -149,6 +149,7 @@ export async function POST(
             positiveVotes: report.positive_votes,
             negativeVotes: report.negative_votes,
             userVote: ratingType,
+            status: report.status,
           };
         }
 
@@ -176,17 +177,28 @@ export async function POST(
           report.negative_votes +
           Number(ratingType === 'NEGATIVE') -
           Number(previousVote === 'NEGATIVE');
-        const updatedReport = await tx.reports.update({
+        await tx.reports.update({
           where: { id: reportId },
           data: { positive_votes: positiveVotes, negative_votes: negativeVotes },
-          select: { positive_votes: true, negative_votes: true },
         });
+        const updatedReport = await tx.reports.findUnique({
+          where: { id: reportId },
+          select: {
+            positive_votes: true,
+            negative_votes: true,
+            status: true,
+          },
+        });
+        if (!updatedReport) {
+          throw new Error('No se pudo consultar el reporte después de actualizar sus votos.');
+        }
 
         return {
           kind: 'success' as const,
           positiveVotes: updatedReport.positive_votes,
           negativeVotes: updatedReport.negative_votes,
           userVote: ratingType,
+          status: updatedReport.status,
         };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
@@ -213,6 +225,7 @@ export async function POST(
         positiveVotes: result.positiveVotes,
         negativeVotes: result.negativeVotes,
         userVote: result.userVote,
+        status: result.status,
       },
       { status: 200 }
     );

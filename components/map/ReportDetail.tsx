@@ -55,12 +55,14 @@ interface ReportDetailProps {
     negativeVotes: number
   ) => void;
   onStatusChanged: (reportId: string, status: CitizenReportStatus) => void;
+  onGamificationChanged?: () => void;
 }
 
 interface VoteResponse {
   positiveVotes: number;
   negativeVotes: number;
   userVote: VoteType;
+  status: string;
   error?: string;
 }
 
@@ -109,6 +111,7 @@ export default function ReportDetail({
   onClose,
   onVotesChanged,
   onStatusChanged,
+  onGamificationChanged,
 }: ReportDetailProps) {
   const [detail, setDetail] = useState<ReportDetailData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -294,10 +297,18 @@ export default function ReportDetail({
               positiveVotes: result.positiveVotes,
               negativeVotes: result.negativeVotes,
               userVote: result.userVote,
+              status: result.status,
             }
           : current
       );
       onVotesChanged(reportId, result.positiveVotes, result.negativeVotes);
+      onGamificationChanged?.();
+      if (
+        isCitizenReportStatus(result.status) &&
+        result.status !== "Reportado"
+      ) {
+        onStatusChanged(reportId, result.status);
+      }
     } catch (error) {
       setVoteError(
         error instanceof Error

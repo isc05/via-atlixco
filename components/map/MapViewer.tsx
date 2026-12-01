@@ -830,6 +830,7 @@ export default function MapViewer({
                       onClose={closeReportDetail}
                       onVotesChanged={updateReportVotes}
                       onStatusChanged={handleCitizenReportStatusChanged}
+                      onGamificationChanged={onGamificationChanged}
                     />
                   ) : (
                     <article
@@ -928,6 +929,7 @@ export default function MapViewer({
           onClose={closeReportDetail}
           onVotesChanged={updateReportVotes}
           onStatusChanged={handleCitizenReportStatusChanged}
+          onGamificationChanged={onGamificationChanged}
         />
       )}
       {selectedOfficialReport &&

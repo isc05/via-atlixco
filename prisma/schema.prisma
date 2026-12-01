@@ -10,22 +10,23 @@ datasource db {
 }
 
 model Authorities {
-  id                  String                @id(map: "PK_Authorities") @default(dbgenerated("newsequentialid()"), map: "DF_Authorities_id") @db.UniqueIdentifier
-  user_id             String                @unique(map: "UQ_Authorities_user_id") @db.UniqueIdentifier
-  institutional_id    String                @unique(map: "UQ_Authorities_institutional_id") @db.NVarChar(50)
-  department          String                @db.NVarChar(150)
-  position            String                @db.NVarChar(100)
-  institutional_email String                @db.NVarChar(256)
-  permission_level    Int                   @default(1, map: "DF_Authorities_permission_level")
-  can_schedule_alerts Boolean               @default(true, map: "DF_Authorities_can_schedule_alerts")
-  is_verified         Boolean               @default(true, map: "DF_Authorities_is_verified")
-  created_at          DateTime              @default(dbgenerated("sysdatetime()"), map: "DF_Authorities_created_at")
-  Users               Users                 @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_Authorities_Users")
-  OfficialReports     OfficialReports[]
-  ReportCancellations ReportCancellations[]
-  ReportConfirmations ReportConfirmations[]
-  ReportResolutions   ReportResolutions[]
-  Reports             Reports[]
+  id                     String                   @id(map: "PK_Authorities") @default(dbgenerated("newsequentialid()"), map: "DF_Authorities_id") @db.UniqueIdentifier
+  user_id                String                   @unique(map: "UQ_Authorities_user_id") @db.UniqueIdentifier
+  institutional_id       String                   @unique(map: "UQ_Authorities_institutional_id") @db.NVarChar(50)
+  department             String                   @db.NVarChar(150)
+  position               String                   @db.NVarChar(100)
+  institutional_email    String                   @db.NVarChar(256)
+  permission_level       Int                      @default(1, map: "DF_Authorities_permission_level")
+  can_schedule_alerts    Boolean                  @default(true, map: "DF_Authorities_can_schedule_alerts")
+  is_verified            Boolean                  @default(true, map: "DF_Authorities_is_verified")
+  created_at             DateTime                 @default(dbgenerated("sysdatetime()"), map: "DF_Authorities_created_at")
+  Users                  Users                    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_Authorities_Users")
+  AuthorityNotifications AuthorityNotifications[]
+  OfficialReports        OfficialReports[]
+  ReportCancellations    ReportCancellations[]
+  ReportConfirmations    ReportConfirmations[]
+  ReportResolutions      ReportResolutions[]
+  Reports                Reports[]
 
   @@schema("auth")
 }
@@ -60,12 +61,13 @@ model Denuncias {
 }
 
 model IncidentTypes {
-  id                     Int               @id(map: "PK_IncidentTypes") @default(autoincrement())
-  code                   String            @unique(map: "UQ_IncidentTypes_code") @db.NVarChar(50)
-  name                   String            @db.NVarChar(100)
-  description            String?           @db.NVarChar(500)
-  default_duration_hours Int               @default(24, map: "DF_IncidentTypes_default_duration")
-  available_for          String            @default("AMBOS", map: "DF_IncidentTypes_available_for") @db.NVarChar(20)
+  id                     Int                      @id(map: "PK_IncidentTypes") @default(autoincrement())
+  code                   String                   @unique(map: "UQ_IncidentTypes_code") @db.NVarChar(50)
+  name                   String                   @db.NVarChar(100)
+  description            String?                  @db.NVarChar(500)
+  default_duration_hours Int                      @default(24, map: "DF_IncidentTypes_default_duration")
+  available_for          String                   @default("AMBOS", map: "DF_IncidentTypes_available_for") @db.NVarChar(20)
+  AuthorityNotifications AuthorityNotifications[]
   OfficialReports        OfficialReports[]
   Reports                Reports[]
 
@@ -139,37 +141,38 @@ model ReportResolutions {
 }
 
 model Reports {
-  id                             String                @id(map: "PK_Reports") @default(dbgenerated("newsequentialid()"), map: "DF_Reports_id") @db.UniqueIdentifier
-  user_id                        String                @db.UniqueIdentifier
+  id                             String                   @id(map: "PK_Reports") @default(dbgenerated("newsequentialid()"), map: "DF_Reports_id") @db.UniqueIdentifier
+  user_id                        String                   @db.UniqueIdentifier
   incident_type_id               Int
-  report_type                    String                @db.NVarChar(20)
-  title                          String                @db.NVarChar(150)
+  report_type                    String                   @db.NVarChar(20)
+  title                          String                   @db.NVarChar(150)
   description                    String?
-  street_osm_id                  String                @db.NVarChar(64)
-  street_name                    String?               @db.NVarChar(256)
-  latitude                       Decimal               @db.Decimal(9, 6)
-  longitude                      Decimal               @db.Decimal(9, 6)
-  status                         String                @default("Reportado", map: "DF_Reports_status") @db.NVarChar(20)
-  evidence_photo_url             String?               @db.NVarChar(512)
-  positive_votes                 Int                   @default(0, map: "DF_Reports_positive_votes")
-  negative_votes                 Int                   @default(0, map: "DF_Reports_negative_votes")
-  reward_granted                 Boolean               @default(false, map: "DF_Reports_reward_granted")
+  street_osm_id                  String                   @db.NVarChar(64)
+  street_name                    String?                  @db.NVarChar(256)
+  latitude                       Decimal                  @db.Decimal(9, 6)
+  longitude                      Decimal                  @db.Decimal(9, 6)
+  status                         String                   @default("Reportado", map: "DF_Reports_status") @db.NVarChar(20)
+  evidence_photo_url             String?                  @db.NVarChar(512)
+  positive_votes                 Int                      @default(0, map: "DF_Reports_positive_votes")
+  negative_votes                 Int                      @default(0, map: "DF_Reports_negative_votes")
+  reward_granted                 Boolean                  @default(false, map: "DF_Reports_reward_granted")
   scheduled_start_at             DateTime?
   scheduled_end_at               DateTime?
   expires_at                     DateTime
   resolved_at                    DateTime?
-  created_at                     DateTime              @default(dbgenerated("sysdatetime()"), map: "DF_Reports_created_at")
-  updated_at                     DateTime              @default(dbgenerated("sysdatetime()"), map: "DF_Reports_updated_at")
-  status_changed_by_authority_id String?               @db.UniqueIdentifier
+  created_at                     DateTime                 @default(dbgenerated("sysdatetime()"), map: "DF_Reports_created_at")
+  updated_at                     DateTime                 @default(dbgenerated("sysdatetime()"), map: "DF_Reports_updated_at")
+  status_changed_by_authority_id String?                  @db.UniqueIdentifier
   status_changed_at              DateTime?
+  AuthorityNotifications         AuthorityNotifications[]
   Denuncias                      Denuncias[]
   ReportCancellations            ReportCancellations?
   ReportConfirmations            ReportConfirmations[]
   ReportRatings                  ReportRatings[]
   ReportResolutions              ReportResolutions?
-  Authorities                    Authorities?          @relation(fields: [status_changed_by_authority_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Reports_Authorities_StatusModifier")
-  IncidentTypes                  IncidentTypes         @relation(fields: [incident_type_id], references: [id], onUpdate: NoAction, map: "FK_Reports_IncidentTypes")
-  Users                          Users                 @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "FK_Reports_Users")
+  Authorities                    Authorities?             @relation(fields: [status_changed_by_authority_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Reports_Authorities_StatusModifier")
+  IncidentTypes                  IncidentTypes            @relation(fields: [incident_type_id], references: [id], onUpdate: NoAction, map: "FK_Reports_IncidentTypes")
+  Users                          Users                    @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "FK_Reports_Users")
   UserActionLogs                 UserActionLogs[]
 
   @@index([status, expires_at], map: "IX_Reports_Expiration")
@@ -187,6 +190,7 @@ model UserActionLogs {
   Reports             Reports? @relation(fields: [reference_report_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_UserActionLogs_Reports")
   Users               Users    @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "FK_UserActionLogs_Users")
 
+  @@index([user_id, reference_report_id], map: "IX_UserActionLogs_User_Report")
   @@schema("gamification")
 }
 
@@ -270,4 +274,24 @@ model OfficialReportThanks {
 
   @@unique([official_report_id, user_id], map: "UQ_OfficialReportThanks_Report_User")
   @@schema("social")
+}
+
+model AuthorityNotifications {
+  id                   String        @id(map: "PK_AuthorityNotifications") @default(dbgenerated("newsequentialid()"), map: "DF_AuthorityNotifications_id") @db.UniqueIdentifier
+  report_id            String        @db.UniqueIdentifier
+  incident_type_id     Int
+  title                String        @db.NVarChar(150)
+  street_name          String?       @db.NVarChar(256)
+  latitude             Decimal       @db.Decimal(9, 6)
+  longitude            Decimal       @db.Decimal(9, 6)
+  is_read              Boolean       @default(false, map: "DF_AuthorityNotifications_is_read")
+  read_by_authority_id String?       @db.UniqueIdentifier
+  read_at              DateTime?
+  created_at           DateTime      @default(dbgenerated("sysdatetime()"), map: "DF_AuthorityNotifications_created_at")
+  Authorities          Authorities?  @relation(fields: [read_by_authority_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_AuthorityNotifications_Authorities")
+  IncidentTypes        IncidentTypes @relation(fields: [incident_type_id], references: [id], onUpdate: NoAction, map: "FK_AuthorityNotifications_IncidentTypes")
+  Reports              Reports       @relation(fields: [report_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_AuthorityNotifications_Reports")
+
+  @@index([is_read, created_at(sort: Desc)], map: "IX_AuthorityNotifications_Unread")
+  @@schema("core")
 }

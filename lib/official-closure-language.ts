@@ -6,7 +6,7 @@ export const OFFICIAL_IMPACT_LEVELS = [
 
 export const OFFICIAL_CLOSURE_CATEGORIES = {
   AUT_AGUA: 'Obras de Agua / Drenaje',
-  AUT_ASFALTO: 'Mantenimiento de Asfalto / Pavimento',
+  AUT_ASFALTO: 'Mantenimiento de Asfalto / Pavimento', 
   AUT_CONSTRUCCION: 'Maniobras de Construcción / Edificación',
   AUT_SERVICIOS: 'Reparación de Red Eléctrica / Servicios',
   AUT_EVENTO: 'Evento Público / Festividad Municipal',

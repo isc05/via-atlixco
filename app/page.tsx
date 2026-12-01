@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useAuth } from "@clerk/nextjs";
@@ -8,8 +8,11 @@ import LogoViaAtlixco from "@/app/(icon)/icon.png";
 import ActionButton from "@/components/ui/ActionButton";
 import LevelProgressBar from "@/components/gamification/LevelProgressBar";
 import GamificationDrawer from "@/components/gamification/GamificationDrawer";
+import AuthorityNotifications from "@/components/ui/AuthorityNotifications";
 import MapLoading from "@/components/map/MapLoading";
+import ReportDetail from "@/components/map/ReportDetail";
 import ReportForm from "@/components/ui/ReportForm";
+import MyReportsPanel from "@/components/ui/MyReportsPanel";
 import OfficialClosureForm from "@/components/ui/OfficialClosureForm";
 import OfficialClosuresPanel from "@/components/ui/OfficialClosuresPanel";
 import { Show, SignInButton, UserButton } from '@clerk/nextjs';
@@ -50,14 +53,18 @@ interface AuthorityWorkspace {
 export default function Home() {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const [isReportFormOpen, setIsReportFormOpen] = useState(false);
+  const [isMyReportsOpen, setIsMyReportsOpen] = useState(false);
   const [isCoverageVisible, setIsCoverageVisible] = useState(false);
   const [isGamificationMenuOpen, setIsGamificationMenuOpen] = useState(false);
   const [gamification, setGamification] = useState<UserGamification | null>(null);
+  const loadedGamificationForUser = useRef<string | null>(null);
   const [isGamificationLoading, setIsGamificationLoading] = useState(true);
   const [gamificationError, setGamificationError] = useState<string | null>(null);
   const [gamificationRefreshKey, setGamificationRefreshKey] = useState(0);
   const [authorityWorkspace, setAuthorityWorkspace] =
     useState<AuthorityWorkspace | null>(null);
+  const [selectedAuthorityReportId, setSelectedAuthorityReportId] =
+    useState<string | null>(null);
   const [authorityError, setAuthorityError] = useState<string | null>(null);
   const [isAuthorityLoading, setIsAuthorityLoading] = useState(true);
   const [officialClosuresRefreshKey, setOfficialClosuresRefreshKey] = useState(0);
@@ -86,6 +93,7 @@ export default function Home() {
   const currentAuthorityWorkspace =
     authorityWorkspace?.clerkUserId === userId ? authorityWorkspace : null;
   const isAuthority = Boolean(currentAuthorityWorkspace);
+  const closeMyReports = useCallback(() => setIsMyReportsOpen(false), []);
 
   const openNewOfficialClosure = () => {
     setIsOfficialClosuresOpen(false);
@@ -166,9 +174,12 @@ export default function Home() {
     if (!isLoaded || !isSignedIn || !userId) return;
 
     const controller = new AbortController();
+    const shouldShowLoading = loadedGamificationForUser.current !== userId;
     const loadGamification = async () => {
-      setIsGamificationLoading(true);
-      setGamificationError(null);
+      if (shouldShowLoading) {
+        setIsGamificationLoading(true);
+        setGamificationError(null);
+      }
 
       try {
         const response = await fetch("/gamification", {
@@ -179,16 +190,24 @@ export default function Home() {
         if (!response.ok) {
           throw new Error(result.error ?? "No se pudo consultar tu gamificación.");
         }
+        loadedGamificationForUser.current = userId;
         setGamification({ clerkUserId: userId, profile: result });
+        setGamificationError(null);
       } catch (error) {
         if (!controller.signal.aborted) {
-          setGamification(null);
-          setGamificationError(
-            error instanceof Error ? error.message : "No se pudo consultar tu gamificación."
-          );
+          if (loadedGamificationForUser.current !== userId) {
+            setGamification(null);
+            setGamificationError(
+              error instanceof Error
+                ? error.message
+                : "No se pudo consultar tu gamificación."
+            );
+          } else {
+            console.error("[Home] Could not refresh gamification:", error);
+          }
         }
       } finally {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && shouldShowLoading) {
           setIsGamificationLoading(false);
         }
       }
@@ -197,6 +216,29 @@ export default function Home() {
     void loadGamification();
     return () => controller.abort();
   }, [gamificationRefreshKey, isLoaded, isSignedIn, userId]);
+
+  useEffect(() => {
+    if (!isCitizen) return;
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        setGamificationRefreshKey((current) => current + 1);
+      }
+    };
+    const intervalId = window.setInterval(refreshWhenVisible, 5000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [isCitizen]);
+
+  const refreshGamification = () => {
+    setGamificationRefreshKey((current) => current + 1);
+  };
 
   const handleBadgeToggled = (badgeId: number, isEquipped: boolean) => {
     setGamification((current) =>
@@ -228,15 +270,20 @@ export default function Home() {
               type="button"
               onClick={() => {
                 setIsGamificationMenuOpen(true);
-                setGamificationRefreshKey((current) => current + 1);
+                refreshGamification();
               }}
               aria-label="Abrir menú de gamificación"
               aria-expanded={isGamificationMenuOpen}
               className="flex cursor-pointer rounded-md bg-night-sky p-2 text-volcano-snow shadow-md"
             >
-              <span className="material-icons-round text-3xl leading-none">menu</span>
+              <span className="material-icons-round text-3xl leading-none">emoji_events</span>
             </button>
           </div>
+        )}
+        {isAuthority && (
+          <AuthorityNotifications
+            onSelectReport={setSelectedAuthorityReportId}
+          />
         )}
         
         <div className="absolute top-13 right-4 z-10 cursor-pointer">
@@ -282,9 +329,7 @@ export default function Home() {
         {/* El componente del mapa hereda el alto del contenedor 'flex-1' */}
         <MapViewer
           showCoverage={isCoverageVisible}
-          onGamificationChanged={() =>
-            setGamificationRefreshKey((current) => current + 1)
-          }
+          onGamificationChanged={refreshGamification}
           selectionTarget={mapSelectionTarget}
           selectedOfficialLocation={selectedOfficialLocation}
           isOfficialLocationConfirmed={isOfficialLocationConfirmed}
@@ -345,26 +390,35 @@ export default function Home() {
         <div className="flex w-full flex-wrap justify-between gap-3 md:ml-auto md:w-auto md:justify-end">
           <Show when="signed-out">
             <SignInButton mode="modal">
-              <ActionButton variant="misReportes">
-              Tus reportes
+              <ActionButton 
+                variant="misReportes"
+                icon="ballot">
+              Mis reportes
               </ActionButton>
             </SignInButton>
           </Show>
           <Show when="signed-out">
             <SignInButton mode="modal">  
-              <ActionButton variant="reportar">
+              <ActionButton 
+                variant="reportar"
+                icon="note_add">
               Reportar
               </ActionButton>
             </SignInButton>
           </Show>
           {isCitizen && (
-            <ActionButton variant="misReportes">
+            <ActionButton
+              variant="misReportes"
+              icon="ballot"
+              onClick={() => setIsMyReportsOpen(true)}
+            >
               Mis reportes
             </ActionButton>
           )}
           {isCitizen && (
             <ActionButton
               variant="reportar"
+              icon="note_add"
               onClick={() => setIsReportFormOpen(true)}
             >
               Reportar
@@ -399,6 +453,11 @@ export default function Home() {
       <ReportForm
         isOpen={isReportFormOpen}
         onClose={() => setIsReportFormOpen(false)}
+        onReportCreated={() => refreshGamification()}
+      />
+      <MyReportsPanel
+        isOpen={isCitizen && isMyReportsOpen}
+        onClose={closeMyReports}
       />
       {isCitizen && (
         <GamificationDrawer
@@ -408,6 +467,19 @@ export default function Home() {
           profile={userGamification}
           onClose={() => setIsGamificationMenuOpen(false)}
           onBadgeToggled={handleBadgeToggled}
+        />
+      )}
+      {selectedAuthorityReportId && isAuthority && (
+        <ReportDetail
+          reportId={selectedAuthorityReportId}
+          presentation="modal"
+          onClose={() => setSelectedAuthorityReportId(null)}
+          onVotesChanged={() => {}}
+          onStatusChanged={(_reportId, status) => {
+            if (status === "Falso" || status === "Vía Libre" || status === "Expirado") {
+              setSelectedAuthorityReportId(null);
+            }
+          }}
         />
       )}
       {isAuthority && isOfficialClosureFlowActive && (
