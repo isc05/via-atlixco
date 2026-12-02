@@ -8,6 +8,7 @@ import LogoViaAtlixco from "@/app/(icon)/icon.png";
 import ActionButton from "@/components/ui/ActionButton";
 import LevelProgressBar from "@/components/gamification/LevelProgressBar";
 import GamificationDrawer from "@/components/gamification/GamificationDrawer";
+import BadgeUnlockDialog from "@/components/gamification/BadgeUnlockDialog";
 import AuthorityNotifications from "@/components/ui/AuthorityNotifications";
 import MapLoading from "@/components/map/MapLoading";
 import ReportDetail from "@/components/map/ReportDetail";
@@ -16,7 +17,10 @@ import MyReportsPanel from "@/components/ui/MyReportsPanel";
 import OfficialClosureForm from "@/components/ui/OfficialClosureForm";
 import OfficialClosuresPanel from "@/components/ui/OfficialClosuresPanel";
 import { Show, SignInButton, UserButton } from '@clerk/nextjs';
-import type { GamificationProfile } from "@/lib/gamification";
+import type {
+  GamificationBadge,
+  GamificationProfile,
+} from "@/lib/gamification";
 import type { SelectedStreetLocation } from "@/lib/street-selection";
 
 const MapViewer = dynamic(() => import("@/components/map/MapViewer"), { 
@@ -55,8 +59,14 @@ export default function Home() {
   const [isReportFormOpen, setIsReportFormOpen] = useState(false);
   const [isMyReportsOpen, setIsMyReportsOpen] = useState(false);
   const [isCoverageVisible, setIsCoverageVisible] = useState(false);
+  const [isPublicTransportVisible, setIsPublicTransportVisible] = useState(false);
   const [isGamificationMenuOpen, setIsGamificationMenuOpen] = useState(false);
   const [gamification, setGamification] = useState<UserGamification | null>(null);
+  const previousGamification = useRef<UserGamification | null>(null);
+  const [badgeUnlockQueue, setBadgeUnlockQueue] = useState<{
+    userId: string;
+    badges: GamificationBadge[];
+  } | null>(null);
   const loadedGamificationForUser = useRef<string | null>(null);
   const [isGamificationLoading, setIsGamificationLoading] = useState(true);
   const [gamificationError, setGamificationError] = useState<string | null>(null);
@@ -90,6 +100,10 @@ export default function Home() {
     isLoaded &&
     Boolean(isSignedIn && userId) &&
     userGamification?.user.role === 'CIUDADANO';
+  const currentBadgeUnlocks =
+    badgeUnlockQueue && badgeUnlockQueue.userId === userId
+      ? badgeUnlockQueue.badges
+      : [];
   const currentAuthorityWorkspace =
     authorityWorkspace?.clerkUserId === userId ? authorityWorkspace : null;
   const isAuthority = Boolean(currentAuthorityWorkspace);
@@ -190,6 +204,39 @@ export default function Home() {
         if (!response.ok) {
           throw new Error(result.error ?? "No se pudo consultar tu gamificación.");
         }
+        const previous = previousGamification.current;
+        if (
+          previous?.clerkUserId === userId &&
+          result.user.actionPoints > previous.profile.user.actionPoints
+        ) {
+          const previouslyUnlocked = new Set(
+            previous.profile.badges
+              .filter((badge) => badge.unlocked)
+              .map((badge) => badge.id)
+          );
+          const newlyUnlocked = result.badges.filter(
+            (badge) => badge.unlocked && !previouslyUnlocked.has(badge.id)
+          );
+          if (newlyUnlocked.length > 0) {
+            setBadgeUnlockQueue((current) => {
+              const currentBadges =
+                current?.userId === userId ? current.badges : [];
+              const queuedBadgeIds = new Set(
+                currentBadges.map((badge) => badge.id)
+              );
+              const unseenBadges = newlyUnlocked.filter(
+                (badge) => !queuedBadgeIds.has(badge.id)
+              );
+              return unseenBadges.length > 0
+                ? { userId, badges: [...currentBadges, ...unseenBadges] }
+                : current;
+            });
+          }
+        }
+        previousGamification.current = {
+          clerkUserId: userId,
+          profile: result,
+        };
         loadedGamificationForUser.current = userId;
         setGamification({ clerkUserId: userId, profile: result });
         setGamificationError(null);
@@ -239,6 +286,16 @@ export default function Home() {
   const refreshGamification = () => {
     setGamificationRefreshKey((current) => current + 1);
   };
+
+  const dismissBadgeUnlock = useCallback(() => {
+    setBadgeUnlockQueue((current) => {
+      if (!current || current.userId !== userId) return current;
+      const remainingBadges = current.badges.slice(1);
+      return remainingBadges.length > 0
+        ? { ...current, badges: remainingBadges }
+        : null;
+    });
+  }, [userId]);
 
   const handleBadgeToggled = (badgeId: number, isEquipped: boolean) => {
     setGamification((current) =>
@@ -311,7 +368,15 @@ export default function Home() {
         <div className="absolute bottom-4 left-4 z-10 bg-background/80 p-3 rounded-md shadow-md backdrop-blur-sm">
           <p className="text-sm font-semibold mb-2 bg-night-sky text-volcano-snow px-2 py-1 rounded">Filtro</p>
           <div className="flex items-center gap-2 text-sm mt-1">
-            <input id="transporte-publico" type="checkbox" className="appearance-none w-4 h-4 rounded-full bg-volcano-snow checked:bg-sunday-church cursor-pointer" />
+            <input
+              id="transporte-publico"
+              type="checkbox"
+              checked={isPublicTransportVisible}
+              onChange={(event) =>
+                setIsPublicTransportVisible(event.target.checked)
+              }
+              className="appearance-none w-4 h-4 rounded-full bg-volcano-snow checked:bg-sunday-church cursor-pointer"
+            />
             <label htmlFor="transporte-publico" className="cursor-pointer">Transporte público</label>
           </div>
           <div className="flex items-center gap-2 text-sm mt-1">
@@ -329,6 +394,7 @@ export default function Home() {
         {/* El componente del mapa hereda el alto del contenedor 'flex-1' */}
         <MapViewer
           showCoverage={isCoverageVisible}
+          showPublicTransport={isPublicTransportVisible}
           onGamificationChanged={refreshGamification}
           selectionTarget={mapSelectionTarget}
           selectedOfficialLocation={selectedOfficialLocation}
@@ -538,6 +604,10 @@ export default function Home() {
           {authorityError}
         </p>
       )}
+      <BadgeUnlockDialog
+        badge={isCitizen ? currentBadgeUnlocks[0] ?? null : null}
+        onClose={dismissBadgeUnlock}
+      />
     </main>
   );
 }

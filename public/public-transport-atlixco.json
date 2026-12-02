@@ -1,0 +1,2390 @@
+{
+  "type": "FeatureCollection",
+  "name": "public-transport-atlixco",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "infonavit-santa-rosa-chapulapa-ida-1",
+      "properties": {
+        "kind": "route",
+        "routeId": "infonavit-santa-rosa-chapulapa",
+        "routeName": "Infonavit – Santa Rosa Chapulapa",
+        "segmentOrder": 1,
+        "segmentName": "Salida en Infonavit (Xalpatlaco)",
+        "description": "Inicia su recorrido en la zona habitacional del norte, saliendo de las calles internas de las secciones del Infonavit.",
+        "direction": "ida",
+        "streets": [
+          "Calle Xalpatlaco",
+          "Boulevard Dr. y Gral. Rafael Moreno Valle",
+          "Calle Río Sonora"
+        ],
+        "networkStreets": [
+          "Boulevard Doctor y General Rafaél Moreno Valle",
+          "Calle Río Soto La Marina",
+          "Calle Río San Lorenzo",
+          "Calle Río Sonora | Boulevard Doctor y General Rafaél Moreno Valle",
+          "Calle Xalpatlaco"
+        ],
+        "lengthMeters": 1769.5,
+        "streetMatchPercent": 98,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4247985,
+            18.9176395
+          ],
+          [
+            -98.4259391,
+            18.9176849
+          ],
+          [
+            -98.4262682,
+            18.9176841
+          ],
+          [
+            -98.4265255,
+            18.9177004
+          ],
+          [
+            -98.4269938,
+            18.9177348
+          ],
+          [
+            -98.4271749,
+            18.9176693
+          ],
+          [
+            -98.4273532,
+            18.9176314
+          ],
+          [
+            -98.4275494,
+            18.9175339
+          ],
+          [
+            -98.4278159,
+            18.9173915
+          ],
+          [
+            -98.4280143,
+            18.9172824
+          ],
+          [
+            -98.4282061,
+            18.917106
+          ],
+          [
+            -98.4285517,
+            18.9167048
+          ],
+          [
+            -98.4282169,
+            18.9164847
+          ],
+          [
+            -98.4278646,
+            18.917125
+          ],
+          [
+            -98.4277168,
+            18.9173284
+          ],
+          [
+            -98.427604,
+            18.917427
+          ],
+          [
+            -98.4274596,
+            18.917507
+          ],
+          [
+            -98.4272889,
+            18.9175513
+          ],
+          [
+            -98.4271332,
+            18.9175716
+          ],
+          [
+            -98.4269703,
+            18.9175653
+          ],
+          [
+            -98.426694,
+            18.9175526
+          ],
+          [
+            -98.4265117,
+            18.9175354
+          ],
+          [
+            -98.4259409,
+            18.9174951
+          ],
+          [
+            -98.4249221,
+            18.9174863
+          ],
+          [
+            -98.4247985,
+            18.9176395
+          ],
+          [
+            -98.4259391,
+            18.9176849
+          ],
+          [
+            -98.4262682,
+            18.9176841
+          ],
+          [
+            -98.4265255,
+            18.9177004
+          ],
+          [
+            -98.4269938,
+            18.9177348
+          ],
+          [
+            -98.4271749,
+            18.9176693
+          ],
+          [
+            -98.4273532,
+            18.9176314
+          ],
+          [
+            -98.4275494,
+            18.9175339
+          ],
+          [
+            -98.4278159,
+            18.9173915
+          ],
+          [
+            -98.4280143,
+            18.9172824
+          ],
+          [
+            -98.4282061,
+            18.917106
+          ],
+          [
+            -98.4285517,
+            18.9167048
+          ],
+          [
+            -98.428601,
+            18.916661
+          ],
+          [
+            -98.4291423,
+            18.9159787
+          ],
+          [
+            -98.4293928,
+            18.9156772
+          ],
+          [
+            -98.4298063,
+            18.9151312
+          ],
+          [
+            -98.4299878,
+            18.9148633
+          ],
+          [
+            -98.4300519,
+            18.9147513
+          ],
+          [
+            -98.4302268,
+            18.9142258
+          ],
+          [
+            -98.4304431,
+            18.9139154
+          ],
+          [
+            -98.4306312,
+            18.9136381
+          ],
+          [
+            -98.430722,
+            18.9135318
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "infonavit-santa-rosa-chapulapa-ida-2",
+      "properties": {
+        "kind": "route",
+        "routeId": "infonavit-santa-rosa-chapulapa",
+        "routeName": "Infonavit – Santa Rosa Chapulapa",
+        "segmentOrder": 2,
+        "segmentName": "Bajada hacia el Centro",
+        "description": "Continúa por calle Río Soto La Marina, toma la Calle 4 Norte, gira en Calle 10 Oriente y avanza por la calle Libertad hasta la Calle 12 Poniente y Calle 3 Norte.",
+        "direction": "ida",
+        "streets": [
+          "Calle Río Soto La Marina",
+          "Calle 4 Norte",
+          "Calle 10 Oriente",
+          "Calle Libertad",
+          "Calle 12 Poniente",
+          "Calle 3 Norte"
+        ],
+        "networkStreets": [
+          "Calle Ex Molino El Carmen",
+          "Calle 10 Oriente",
+          "Avenida Libertad",
+          "Calle 12 Poniente",
+          "Calle 3 Norte"
+        ],
+        "lengthMeters": 541.4,
+        "streetMatchPercent": 98,
+        "againstOsmDirectionMeters": 30,
+        "approximate": false
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.430722,
+            18.9135318
+          ],
+          [
+            -98.4307605,
+            18.9134977
+          ],
+          [
+            -98.430782,
+            18.9134634
+          ],
+          [
+            -98.4308876,
+            18.9133886
+          ],
+          [
+            -98.4309903,
+            18.9133035
+          ],
+          [
+            -98.4311912,
+            18.9131425
+          ],
+          [
+            -98.4314038,
+            18.9130219
+          ],
+          [
+            -98.431571,
+            18.9129524
+          ],
+          [
+            -98.4317509,
+            18.9129389
+          ],
+          [
+            -98.4326855,
+            18.9129568
+          ],
+          [
+            -98.4329751,
+            18.9129321
+          ],
+          [
+            -98.4330741,
+            18.9129047
+          ],
+          [
+            -98.4331342,
+            18.9128722
+          ],
+          [
+            -98.4326951,
+            18.9140627
+          ],
+          [
+            -98.4335798,
+            18.9141786
+          ],
+          [
+            -98.4334875,
+            18.9144341
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "infonavit-santa-rosa-chapulapa-ida-3",
+      "properties": {
+        "kind": "route",
+        "routeId": "infonavit-santa-rosa-chapulapa",
+        "routeName": "Infonavit – Santa Rosa Chapulapa",
+        "segmentOrder": 3,
+        "segmentName": "Cruce por el Primer Cuadro y Mercado",
+        "description": "Pasa por calle Morelos y Avenida Hidalgo, bordeando la zona comercial cercana al Mercado Benito Juárez, para bajar por Calle 7 Sur y Calle 9 Sur.",
+        "direction": "ida",
+        "streets": [
+          "Calle Morelos",
+          "Avenida Hidalgo",
+          "Calle 7 Sur",
+          "Calle 9 Sur"
+        ],
+        "networkStreets": [
+          "Calle 3 Norte",
+          "Avenida Hidalgo",
+          "Calle 7 Sur"
+        ],
+        "lengthMeters": 826,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "references": [
+          "Mercado Benito Juárez"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4334875,
+            18.9144341
+          ],
+          [
+            -98.4335798,
+            18.9141786
+          ],
+          [
+            -98.4340062,
+            18.9129784
+          ],
+          [
+            -98.4341845,
+            18.9125748
+          ],
+          [
+            -98.4344649,
+            18.9118496
+          ],
+          [
+            -98.434753,
+            18.9110201
+          ],
+          [
+            -98.4348787,
+            18.9106773
+          ],
+          [
+            -98.4349801,
+            18.9104444
+          ],
+          [
+            -98.4350977,
+            18.9101249
+          ],
+          [
+            -98.4353045,
+            18.9095598
+          ],
+          [
+            -98.4350336,
+            18.9094285
+          ],
+          [
+            -98.4353045,
+            18.9095598
+          ],
+          [
+            -98.4360124,
+            18.9099336
+          ],
+          [
+            -98.436043,
+            18.9099741
+          ],
+          [
+            -98.4364665,
+            18.9101223
+          ],
+          [
+            -98.4367902,
+            18.9102296
+          ],
+          [
+            -98.4368241,
+            18.9101964
+          ],
+          [
+            -98.4368484,
+            18.9101683
+          ],
+          [
+            -98.4368687,
+            18.9101426
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "infonavit-santa-rosa-chapulapa-ida-4",
+      "properties": {
+        "kind": "route",
+        "routeId": "infonavit-santa-rosa-chapulapa",
+        "routeName": "Infonavit – Santa Rosa Chapulapa",
+        "segmentOrder": 4,
+        "segmentName": "Tramo hacia la zona sur/poniente",
+        "description": "Se incorpora a la Avenida Manuel Ávila Camacho (recorriendo gran parte de esta vialidad) y gira hacia la Calle 5 Poniente.",
+        "direction": "ida",
+        "streets": [
+          "Avenida Manuel Ávila Camacho",
+          "Calle 5 Poniente"
+        ],
+        "networkStreets": [
+          "Calle 7 Sur",
+          "Avenida Manuel Ávila Camacho",
+          "Calle 27 Sur",
+          "Calle 5 Poniente"
+        ],
+        "lengthMeters": 1719.4,
+        "streetMatchPercent": 91,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4368687,
+            18.9101426
+          ],
+          [
+            -98.4373742,
+            18.9086176
+          ],
+          [
+            -98.4375966,
+            18.9080053
+          ],
+          [
+            -98.4378895,
+            18.9071839
+          ],
+          [
+            -98.4384068,
+            18.9057768
+          ],
+          [
+            -98.4389378,
+            18.9059531
+          ],
+          [
+            -98.4391985,
+            18.9060397
+          ],
+          [
+            -98.4395263,
+            18.9061588
+          ],
+          [
+            -98.4399789,
+            18.9063334
+          ],
+          [
+            -98.4403376,
+            18.9064651
+          ],
+          [
+            -98.4404829,
+            18.9065188
+          ],
+          [
+            -98.4407197,
+            18.9065948
+          ],
+          [
+            -98.4411324,
+            18.9067331
+          ],
+          [
+            -98.4412635,
+            18.9067768
+          ],
+          [
+            -98.4417597,
+            18.9069394
+          ],
+          [
+            -98.4424407,
+            18.9071777
+          ],
+          [
+            -98.4429163,
+            18.9073708
+          ],
+          [
+            -98.4435062,
+            18.9076063
+          ],
+          [
+            -98.4441468,
+            18.9078241
+          ],
+          [
+            -98.4449441,
+            18.9080812
+          ],
+          [
+            -98.4456191,
+            18.9083539
+          ],
+          [
+            -98.4464536,
+            18.9086507
+          ],
+          [
+            -98.4472807,
+            18.9089014
+          ],
+          [
+            -98.4470567,
+            18.9092433
+          ],
+          [
+            -98.4465364,
+            18.9101485
+          ],
+          [
+            -98.446075,
+            18.9099849
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "infonavit-santa-rosa-chapulapa-ida-5",
+      "properties": {
+        "kind": "route",
+        "routeId": "infonavit-santa-rosa-chapulapa",
+        "routeName": "Infonavit – Santa Rosa Chapulapa",
+        "segmentOrder": 5,
+        "segmentName": "Llegada a Chapulapa",
+        "description": "Avanza por Boulevard Sor Juana Inés de la Cruz y sube por calles como Sierra del Ajusco y Pico de Tacaña hasta llegar a la colonia Santa Rosa Chapulapa, donde hace base.",
+        "direction": "ida",
+        "streets": [
+          "Boulevard Sor Juana Inés de la Cruz",
+          "Calle Sierra del Ajusco",
+          "Calle Pico de Tacaña"
+        ],
+        "networkStreets": [
+          "Calle 5 Poniente",
+          "Calle 17 Sur",
+          "Boulevard Los Arcos",
+          "Calle Sierra del Ajusco",
+          "Avenida de la Vía",
+          "Calle Pico de Tacaná"
+        ],
+        "lengthMeters": 1760.2,
+        "streetMatchPercent": 85,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "references": [
+          "Colonia Santa Rosa Chapulapa (base)"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.446075,
+            18.9099849
+          ],
+          [
+            -98.4457397,
+            18.9098821
+          ],
+          [
+            -98.4449646,
+            18.9096207
+          ],
+          [
+            -98.444176,
+            18.9093492
+          ],
+          [
+            -98.4434156,
+            18.9090942
+          ],
+          [
+            -98.4425828,
+            18.908805
+          ],
+          [
+            -98.4435062,
+            18.9076063
+          ],
+          [
+            -98.4438261,
+            18.9071772
+          ],
+          [
+            -98.4439581,
+            18.9071956
+          ],
+          [
+            -98.4440899,
+            18.9072219
+          ],
+          [
+            -98.4442653,
+            18.9072587
+          ],
+          [
+            -98.4442833,
+            18.9071959
+          ],
+          [
+            -98.4445006,
+            18.906792
+          ],
+          [
+            -98.4447088,
+            18.9064217
+          ],
+          [
+            -98.4447173,
+            18.9064069
+          ],
+          [
+            -98.4449981,
+            18.9059357
+          ],
+          [
+            -98.4450361,
+            18.9058743
+          ],
+          [
+            -98.445079,
+            18.905796
+          ],
+          [
+            -98.4451926,
+            18.9056026
+          ],
+          [
+            -98.4452464,
+            18.905499
+          ],
+          [
+            -98.4454285,
+            18.9051632
+          ],
+          [
+            -98.4456553,
+            18.9047656
+          ],
+          [
+            -98.4458806,
+            18.9043698
+          ],
+          [
+            -98.446256,
+            18.9036952
+          ],
+          [
+            -98.4463125,
+            18.9037468
+          ],
+          [
+            -98.4471216,
+            18.9044862
+          ],
+          [
+            -98.4471967,
+            18.9045512
+          ],
+          [
+            -98.4476616,
+            18.9049542
+          ],
+          [
+            -98.4478621,
+            18.9051461
+          ],
+          [
+            -98.4483184,
+            18.9055829
+          ],
+          [
+            -98.448334,
+            18.9055978
+          ],
+          [
+            -98.4487604,
+            18.9060135
+          ],
+          [
+            -98.4493467,
+            18.9065525
+          ],
+          [
+            -98.4493942,
+            18.9065937
+          ],
+          [
+            -98.4496166,
+            18.9067869
+          ],
+          [
+            -98.4498943,
+            18.9070526
+          ],
+          [
+            -98.4499097,
+            18.9070677
+          ],
+          [
+            -98.4503464,
+            18.9074956
+          ],
+          [
+            -98.4505342,
+            18.9077449
+          ],
+          [
+            -98.4505777,
+            18.9078635
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "infonavit-santa-rosa-chapulapa-regreso-1",
+      "properties": {
+        "kind": "route",
+        "routeId": "infonavit-santa-rosa-chapulapa",
+        "routeName": "Infonavit – Santa Rosa Chapulapa",
+        "segmentOrder": 1,
+        "segmentName": "Regreso (Chapulapa – Infonavit)",
+        "description": "Baja por Calzada del Carmen hacia Avenida Independencia (cruzando nuevamente el centro histórico), toma Calle 5 Sur, Calle 5 Norte, Calle 8 Poniente, Libertad y Calle 4 Norte, para reincorporarse a calle Río Sonora y terminar de nuevo en las secciones del Infonavit.",
+        "direction": "regreso",
+        "streets": [
+          "Calzada del Carmen",
+          "Avenida Independencia",
+          "Calle 5 Sur",
+          "Calle 5 Norte",
+          "Calle 8 Poniente",
+          "Calle Libertad",
+          "Calle 4 Norte",
+          "Calle Río Sonora"
+        ],
+        "networkStreets": [
+          "Calle Pico de Tacaná",
+          "Avenida de la Vía",
+          "17 Oeste",
+          "Calle Benito Juárez Maza",
+          "Calzada del Carmen",
+          "Calzada del Carmen | Calle 11 Sur",
+          "Calle 11 Sur",
+          "Calle 9 Poniente",
+          "Calle 9 Sur",
+          "Calle 3 Poniente",
+          "Calle 15 Sur",
+          "Avenida Hidalgo",
+          "Calle 5 Norte",
+          "Calle 8 Poniente",
+          "Calle 8 Oriente",
+          "Calle 4 Norte",
+          "Calle 10 Oriente",
+          "Calle Ex Molino El Carmen",
+          "Calle Río Sonora"
+        ],
+        "lengthMeters": 4374.2,
+        "streetMatchPercent": 77,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "references": [
+          "Centro histórico",
+          "Secciones del Infonavit (fin del recorrido)"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4505777,
+            18.9078635
+          ],
+          [
+            -98.4505342,
+            18.9077449
+          ],
+          [
+            -98.4503464,
+            18.9074956
+          ],
+          [
+            -98.4499097,
+            18.9070677
+          ],
+          [
+            -98.4498943,
+            18.9070526
+          ],
+          [
+            -98.4496166,
+            18.9067869
+          ],
+          [
+            -98.4493942,
+            18.9065937
+          ],
+          [
+            -98.4493467,
+            18.9065525
+          ],
+          [
+            -98.4487604,
+            18.9060135
+          ],
+          [
+            -98.448334,
+            18.9055978
+          ],
+          [
+            -98.4483184,
+            18.9055829
+          ],
+          [
+            -98.4478621,
+            18.9051461
+          ],
+          [
+            -98.4476616,
+            18.9049542
+          ],
+          [
+            -98.4471967,
+            18.9045512
+          ],
+          [
+            -98.4471216,
+            18.9044862
+          ],
+          [
+            -98.4463125,
+            18.9037468
+          ],
+          [
+            -98.446256,
+            18.9036952
+          ],
+          [
+            -98.4459715,
+            18.9034252
+          ],
+          [
+            -98.445822,
+            18.9032832
+          ],
+          [
+            -98.4457399,
+            18.9032012
+          ],
+          [
+            -98.4455957,
+            18.9030572
+          ],
+          [
+            -98.4454999,
+            18.9029504
+          ],
+          [
+            -98.4454742,
+            18.9029217
+          ],
+          [
+            -98.4453397,
+            18.9028016
+          ],
+          [
+            -98.4452583,
+            18.9027289
+          ],
+          [
+            -98.4452131,
+            18.9027024
+          ],
+          [
+            -98.4451666,
+            18.9026751
+          ],
+          [
+            -98.4450283,
+            18.9026233
+          ],
+          [
+            -98.444978,
+            18.9026045
+          ],
+          [
+            -98.4448117,
+            18.9025677
+          ],
+          [
+            -98.4447877,
+            18.9025646
+          ],
+          [
+            -98.4446186,
+            18.9025424
+          ],
+          [
+            -98.4443812,
+            18.9025297
+          ],
+          [
+            -98.4442404,
+            18.9025299
+          ],
+          [
+            -98.4441693,
+            18.902569
+          ],
+          [
+            -98.4437172,
+            18.9022912
+          ],
+          [
+            -98.4437111,
+            18.9023388
+          ],
+          [
+            -98.443695,
+            18.902464
+          ],
+          [
+            -98.4436815,
+            18.9025228
+          ],
+          [
+            -98.443656,
+            18.9026342
+          ],
+          [
+            -98.4436492,
+            18.9026524
+          ],
+          [
+            -98.4436167,
+            18.9027398
+          ],
+          [
+            -98.4435973,
+            18.9027917
+          ],
+          [
+            -98.4435734,
+            18.9028551
+          ],
+          [
+            -98.4435651,
+            18.902877
+          ],
+          [
+            -98.4435204,
+            18.9029957
+          ],
+          [
+            -98.4435139,
+            18.903013
+          ],
+          [
+            -98.4435035,
+            18.9030778
+          ],
+          [
+            -98.4430093,
+            18.9035766
+          ],
+          [
+            -98.4429938,
+            18.9035926
+          ],
+          [
+            -98.4425887,
+            18.9039844
+          ],
+          [
+            -98.4424758,
+            18.9040944
+          ],
+          [
+            -98.4423726,
+            18.9041919
+          ],
+          [
+            -98.4421898,
+            18.9043656
+          ],
+          [
+            -98.442046,
+            18.9044951
+          ],
+          [
+            -98.4419967,
+            18.9045394
+          ],
+          [
+            -98.4419028,
+            18.9046016
+          ],
+          [
+            -98.4417218,
+            18.9046638
+          ],
+          [
+            -98.4414938,
+            18.9046993
+          ],
+          [
+            -98.4412775,
+            18.9047044
+          ],
+          [
+            -98.4410811,
+            18.9046741
+          ],
+          [
+            -98.4409626,
+            18.9046328
+          ],
+          [
+            -98.440897,
+            18.9046099
+          ],
+          [
+            -98.4408927,
+            18.9046162
+          ],
+          [
+            -98.440873,
+            18.9046455
+          ],
+          [
+            -98.4406951,
+            18.9048709
+          ],
+          [
+            -98.4406498,
+            18.9049297
+          ],
+          [
+            -98.4406427,
+            18.9049388
+          ],
+          [
+            -98.4403777,
+            18.9052869
+          ],
+          [
+            -98.4403121,
+            18.905439
+          ],
+          [
+            -98.4402702,
+            18.9055479
+          ],
+          [
+            -98.4394263,
+            18.905357
+          ],
+          [
+            -98.4391985,
+            18.9060397
+          ],
+          [
+            -98.4386784,
+            18.9074699
+          ],
+          [
+            -98.4384971,
+            18.90801
+          ],
+          [
+            -98.4383892,
+            18.9082791
+          ],
+          [
+            -98.4381416,
+            18.9088964
+          ],
+          [
+            -98.4389623,
+            18.9091684
+          ],
+          [
+            -98.4397246,
+            18.9094057
+          ],
+          [
+            -98.4402964,
+            18.9096132
+          ],
+          [
+            -98.4410265,
+            18.9098972
+          ],
+          [
+            -98.4408884,
+            18.9101591
+          ],
+          [
+            -98.4402815,
+            18.9111772
+          ],
+          [
+            -98.4398309,
+            18.9110113
+          ],
+          [
+            -98.43944,
+            18.9108352
+          ],
+          [
+            -98.4390053,
+            18.9105553
+          ],
+          [
+            -98.4385525,
+            18.9103554
+          ],
+          [
+            -98.4376988,
+            18.9101936
+          ],
+          [
+            -98.4373911,
+            18.9101858
+          ],
+          [
+            -98.4371359,
+            18.9101705
+          ],
+          [
+            -98.4368687,
+            18.9101426
+          ],
+          [
+            -98.4364671,
+            18.9100465
+          ],
+          [
+            -98.4360629,
+            18.9099418
+          ],
+          [
+            -98.436043,
+            18.9099741
+          ],
+          [
+            -98.4358208,
+            18.910422
+          ],
+          [
+            -98.4358533,
+            18.9104837
+          ],
+          [
+            -98.4357402,
+            18.9108272
+          ],
+          [
+            -98.4355751,
+            18.9113151
+          ],
+          [
+            -98.4352607,
+            18.9121679
+          ],
+          [
+            -98.4350659,
+            18.912688
+          ],
+          [
+            -98.4350429,
+            18.9128308
+          ],
+          [
+            -98.4341845,
+            18.9125748
+          ],
+          [
+            -98.4333754,
+            18.9123121
+          ],
+          [
+            -98.431768,
+            18.9117286
+          ],
+          [
+            -98.4311912,
+            18.9131425
+          ],
+          [
+            -98.4309903,
+            18.9133035
+          ],
+          [
+            -98.4308876,
+            18.9133886
+          ],
+          [
+            -98.430782,
+            18.9134634
+          ],
+          [
+            -98.4307605,
+            18.9134977
+          ],
+          [
+            -98.430722,
+            18.9135318
+          ],
+          [
+            -98.4305666,
+            18.9136223
+          ],
+          [
+            -98.4303051,
+            18.9138596
+          ],
+          [
+            -98.4300101,
+            18.9141032
+          ],
+          [
+            -98.4297575,
+            18.914275
+          ],
+          [
+            -98.4295378,
+            18.9145002
+          ],
+          [
+            -98.429258,
+            18.9147845
+          ],
+          [
+            -98.4288994,
+            18.9153441
+          ],
+          [
+            -98.4285444,
+            18.9159114
+          ],
+          [
+            -98.4285269,
+            18.915945
+          ],
+          [
+            -98.4283779,
+            18.9162168
+          ],
+          [
+            -98.4283094,
+            18.9163455
+          ],
+          [
+            -98.4282169,
+            18.9164847
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-ida-1",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 1,
+        "segmentName": "Salida en el Centro",
+        "description": "Inicia en Calle 3 Sur (a la altura del número 307, en las inmediaciones del mercado y el primer cuadro).",
+        "direction": "ida",
+        "streets": [
+          "Calle 3 Sur"
+        ],
+        "networkStreets": [
+          "Calle 3 Sur"
+        ],
+        "lengthMeters": 156.1,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "307"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4358328,
+            18.9080479
+          ],
+          [
+            -98.4362822,
+            18.9067103
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-ida-2",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 2,
+        "segmentName": "Cruce comercial y salida sur",
+        "description": "Avanza por la 3 Sur hacia el sur, cruzando las calles poniente hasta incorporarse a Avenida Independencia (a la altura de la 13 Poniente).",
+        "direction": "ida",
+        "streets": [
+          "Calle 3 Sur",
+          "Avenida Independencia"
+        ],
+        "networkStreets": [
+          "Calle 5 Poniente",
+          "Avenida Independencia"
+        ],
+        "lengthMeters": 535,
+        "streetMatchPercent": 84,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "crossings": [
+          "Calle 13 Poniente"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4362822,
+            18.9067103
+          ],
+          [
+            -98.4355169,
+            18.9064633
+          ],
+          [
+            -98.4356811,
+            18.9060127
+          ],
+          [
+            -98.4359736,
+            18.9051839
+          ],
+          [
+            -98.4360372,
+            18.9050203
+          ],
+          [
+            -98.4360666,
+            18.9049367
+          ],
+          [
+            -98.4361574,
+            18.9046793
+          ],
+          [
+            -98.4364215,
+            18.9040134
+          ],
+          [
+            -98.4364901,
+            18.9037273
+          ],
+          [
+            -98.4364963,
+            18.9036964
+          ],
+          [
+            -98.4365,
+            18.9036781
+          ],
+          [
+            -98.436734,
+            18.9026913
+          ],
+          [
+            -98.4367567,
+            18.9025974
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-ida-3",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 3,
+        "segmentName": "Corredor Boulevard / Oaxaca",
+        "description": "Continúa por Avenida Independencia hacia el sur y toma el eje de Boulevard Ferrocarriles / Calle Oaxaca, pasando por las esquinas con Calle 23 Oriente y Calle 27 Oriente.",
+        "direction": "ida",
+        "streets": [
+          "Avenida Independencia",
+          "Boulevard Ferrocarriles",
+          "Calle Oaxaca"
+        ],
+        "networkStreets": [
+          "Avenida Independencia",
+          "Calzada Oaxaca"
+        ],
+        "lengthMeters": 1630,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "crossings": [
+          "Calle 23 Oriente",
+          "Calle 27 Oriente"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4367567,
+            18.9025974
+          ],
+          [
+            -98.4369737,
+            18.9016477
+          ],
+          [
+            -98.4372053,
+            18.900648
+          ],
+          [
+            -98.4372547,
+            18.9003765
+          ],
+          [
+            -98.4372911,
+            18.9001763
+          ],
+          [
+            -98.4373025,
+            18.9001216
+          ],
+          [
+            -98.4373148,
+            18.9000683
+          ],
+          [
+            -98.4373562,
+            18.8999001
+          ],
+          [
+            -98.4373972,
+            18.8997237
+          ],
+          [
+            -98.4377302,
+            18.8983546
+          ],
+          [
+            -98.4379637,
+            18.897299
+          ],
+          [
+            -98.4380285,
+            18.8970044
+          ],
+          [
+            -98.4380488,
+            18.896923
+          ],
+          [
+            -98.4380558,
+            18.8968735
+          ],
+          [
+            -98.4380858,
+            18.8966662
+          ],
+          [
+            -98.4380857,
+            18.8964994
+          ],
+          [
+            -98.4380085,
+            18.8957052
+          ],
+          [
+            -98.4379288,
+            18.8949019
+          ],
+          [
+            -98.4378205,
+            18.8938552
+          ],
+          [
+            -98.4377933,
+            18.8935982
+          ],
+          [
+            -98.4377175,
+            18.8928819
+          ],
+          [
+            -98.4377315,
+            18.8927987
+          ],
+          [
+            -98.4377225,
+            18.8927177
+          ],
+          [
+            -98.4377182,
+            18.8926796
+          ],
+          [
+            -98.4376881,
+            18.8923283
+          ],
+          [
+            -98.4376863,
+            18.8923075
+          ],
+          [
+            -98.4376558,
+            18.8919638
+          ],
+          [
+            -98.4376219,
+            18.891575
+          ],
+          [
+            -98.4376005,
+            18.8913845
+          ],
+          [
+            -98.437579,
+            18.8911932
+          ],
+          [
+            -98.4375751,
+            18.8911585
+          ],
+          [
+            -98.4375737,
+            18.8911456
+          ],
+          [
+            -98.4375652,
+            18.8910704
+          ],
+          [
+            -98.4375597,
+            18.8910216
+          ],
+          [
+            -98.4375298,
+            18.8907553
+          ],
+          [
+            -98.4375168,
+            18.89059
+          ],
+          [
+            -98.4375005,
+            18.890399
+          ],
+          [
+            -98.4374866,
+            18.890269
+          ],
+          [
+            -98.4374419,
+            18.8898513
+          ],
+          [
+            -98.4373615,
+            18.8890791
+          ],
+          [
+            -98.4372933,
+            18.8884255
+          ],
+          [
+            -98.4372605,
+            18.8881108
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-ida-4",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 4,
+        "segmentName": "Zona de Cristo Chico",
+        "description": "Sigue recto por Calle Oaxaca (alturas 3100 y 3300), da vuelta en Calle Privada de Cristo Chico y retoma Avenida Independencia (a la altura del 3318).",
+        "direction": "ida",
+        "streets": [
+          "Calle Oaxaca",
+          "Calle Privada de Cristo Chico",
+          "Avenida Independencia"
+        ],
+        "networkStreets": [
+          "Conexión virtual (Calle Cristo Chico – Calzada Oaxaca)",
+          "Calle Cristo Chico"
+        ],
+        "lengthMeters": 82.9,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "Oaxaca 3100–3300; Independencia 3318"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4372605,
+            18.8881108
+          ],
+          [
+            -98.4369816,
+            18.8880465
+          ],
+          [
+            -98.4364814,
+            18.8880017
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-ida-5",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 5,
+        "segmentName": "Entrada a Valle Sur",
+        "description": "Se incorpora a Prolongación 3 Sur (altura 3520) y gira hacia la Calle Álvaro Obregón, recorriéndola desde la altura del 200 hasta el 1500 (pasando las esquinas de las calles 2, 5, 7 y 15).",
+        "direction": "ida",
+        "streets": [
+          "Prolongación 3 Sur",
+          "Calle Álvaro Obregón"
+        ],
+        "networkStreets": [
+          "Calle Álvaro Obregón Salido"
+        ],
+        "lengthMeters": 986.6,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "Prolongación 3 Sur 3520; Álvaro Obregón 200–1500",
+        "crossings": [
+          "Calle 2",
+          "Calle 5",
+          "Calle 7",
+          "Calle 15"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4372605,
+            18.8881108
+          ],
+          [
+            -98.4373918,
+            18.8880813
+          ],
+          [
+            -98.4377359,
+            18.8879816
+          ],
+          [
+            -98.4377617,
+            18.8879741
+          ],
+          [
+            -98.4381638,
+            18.8878576
+          ],
+          [
+            -98.4382864,
+            18.8878357
+          ],
+          [
+            -98.4384272,
+            18.8878459
+          ],
+          [
+            -98.4385681,
+            18.8878903
+          ],
+          [
+            -98.4388156,
+            18.8880181
+          ],
+          [
+            -98.4390491,
+            18.8882041
+          ],
+          [
+            -98.4392606,
+            18.8884115
+          ],
+          [
+            -98.4395009,
+            18.8886398
+          ],
+          [
+            -98.4406627,
+            18.8897332
+          ],
+          [
+            -98.4412743,
+            18.8903173
+          ],
+          [
+            -98.4418844,
+            18.8908801
+          ],
+          [
+            -98.4425075,
+            18.8914651
+          ],
+          [
+            -98.4431171,
+            18.8920219
+          ],
+          [
+            -98.4437157,
+            18.8926201
+          ],
+          [
+            -98.4442255,
+            18.8930569
+          ],
+          [
+            -98.4442649,
+            18.8930957
+          ],
+          [
+            -98.4443315,
+            18.8931507
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-ida-6",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 6,
+        "segmentName": "Llegada y base",
+        "description": "Finaliza girando hacia la Calle José María Pino Suárez (recorriendo del tramo 3700 hasta el 3912), donde hace base dentro de Valle Sur.",
+        "direction": "ida",
+        "streets": [
+          "Calle José María Pino Suárez"
+        ],
+        "networkStreets": [
+          "Calle José María Pino Suárez"
+        ],
+        "lengthMeters": 782.9,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "3700–3912"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4443315,
+            18.8931507
+          ],
+          [
+            -98.4444777,
+            18.893056
+          ],
+          [
+            -98.4453942,
+            18.8921163
+          ],
+          [
+            -98.446443,
+            18.8910952
+          ],
+          [
+            -98.4467174,
+            18.890859
+          ],
+          [
+            -98.4469937,
+            18.8906078
+          ],
+          [
+            -98.4475286,
+            18.8900791
+          ],
+          [
+            -98.4486183,
+            18.8889866
+          ],
+          [
+            -98.4495347,
+            18.8881244
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-regreso-1",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 1,
+        "segmentName": "Salida de Pino Suárez",
+        "description": "Sale de Calle José María Pino Suárez (altura 3912 → 3703).",
+        "direction": "regreso",
+        "streets": [
+          "Calle José María Pino Suárez"
+        ],
+        "networkStreets": [
+          "Calle José María Pino Suárez",
+          "Calle Emiliano Zapata Salazar",
+          "Calle Francisco Ignacio Madero González",
+          "Calle Álvaro Obregón Salido"
+        ],
+        "lengthMeters": 965,
+        "streetMatchPercent": 74,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "3912 → 3703"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4495347,
+            18.8881244
+          ],
+          [
+            -98.4486183,
+            18.8889866
+          ],
+          [
+            -98.4475286,
+            18.8900791
+          ],
+          [
+            -98.4469937,
+            18.8906078
+          ],
+          [
+            -98.4467174,
+            18.890859
+          ],
+          [
+            -98.446443,
+            18.8910952
+          ],
+          [
+            -98.4453942,
+            18.8921163
+          ],
+          [
+            -98.4458335,
+            18.8925303
+          ],
+          [
+            -98.4460098,
+            18.8926964
+          ],
+          [
+            -98.4449584,
+            18.8937292
+          ],
+          [
+            -98.4443315,
+            18.8931507
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-regreso-2",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 2,
+        "segmentName": "Álvaro Obregón",
+        "description": "Gira en Calle Álvaro Obregón (recorriendo de la altura 1502 hacia el 701, 501 y 202).",
+        "direction": "regreso",
+        "streets": [
+          "Calle Álvaro Obregón"
+        ],
+        "networkStreets": [
+          "Calle Álvaro Obregón Salido"
+        ],
+        "lengthMeters": 814.2,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "1502 → 701, 501, 202"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4443315,
+            18.8931507
+          ],
+          [
+            -98.4442649,
+            18.8930957
+          ],
+          [
+            -98.4442255,
+            18.8930569
+          ],
+          [
+            -98.4437157,
+            18.8926201
+          ],
+          [
+            -98.4431171,
+            18.8920219
+          ],
+          [
+            -98.4425075,
+            18.8914651
+          ],
+          [
+            -98.4418844,
+            18.8908801
+          ],
+          [
+            -98.4412743,
+            18.8903173
+          ],
+          [
+            -98.4406627,
+            18.8897332
+          ],
+          [
+            -98.4395009,
+            18.8886398
+          ],
+          [
+            -98.4392606,
+            18.8884115
+          ],
+          [
+            -98.4390491,
+            18.8882041
+          ],
+          [
+            -98.4388156,
+            18.8880181
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-regreso-3",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 3,
+        "segmentName": "Prolongación 3 Sur",
+        "description": "Toma Prolongación 3 Sur (altura 3520).",
+        "direction": "regreso",
+        "streets": [
+          "Prolongación 3 Sur"
+        ],
+        "networkStreets": [
+          "Calle Álvaro Obregón Salido"
+        ],
+        "lengthMeters": 172.4,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "3520"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4388156,
+            18.8880181
+          ],
+          [
+            -98.4385681,
+            18.8878903
+          ],
+          [
+            -98.4384272,
+            18.8878459
+          ],
+          [
+            -98.4382864,
+            18.8878357
+          ],
+          [
+            -98.4381638,
+            18.8878576
+          ],
+          [
+            -98.4377617,
+            18.8879741
+          ],
+          [
+            -98.4377359,
+            18.8879816
+          ],
+          [
+            -98.4373918,
+            18.8880813
+          ],
+          [
+            -98.4372605,
+            18.8881108
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-regreso-4",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 4,
+        "segmentName": "Independencia y Cristo Chico",
+        "description": "Se incorpora a Avenida Independencia (altura 3318) y entra por Calle Privada de Cristo Chico.",
+        "direction": "regreso",
+        "streets": [
+          "Avenida Independencia",
+          "Calle Privada de Cristo Chico"
+        ],
+        "networkStreets": [
+          "Conexión virtual (Calle Cristo Chico – Calzada Oaxaca)",
+          "Calle Cristo Chico"
+        ],
+        "lengthMeters": 82.9,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "3318"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4372605,
+            18.8881108
+          ],
+          [
+            -98.4369816,
+            18.8880465
+          ],
+          [
+            -98.4364814,
+            18.8880017
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-regreso-5",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 5,
+        "segmentName": "Calle Oaxaca",
+        "description": "Sale a Calle Oaxaca (altura 3311 → 3106), cruza Calle 27 Oriente y sigue por Calle Oaxaca hasta la esquina con Calle 23 Oriente.",
+        "direction": "regreso",
+        "streets": [
+          "Calle Oaxaca"
+        ],
+        "networkStreets": [
+          "Conexión virtual (Calle Cristo Chico – Calzada Oaxaca)",
+          "Calle Álvaro Obregón Salido",
+          "Calzada Oaxaca"
+        ],
+        "lengthMeters": 978.8,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "3311 → 3106",
+        "crossings": [
+          "Calle 27 Oriente",
+          "Calle 23 Oriente"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4369816,
+            18.8880465
+          ],
+          [
+            -98.4372605,
+            18.8881108
+          ],
+          [
+            -98.4371589,
+            18.8881148
+          ],
+          [
+            -98.4371891,
+            18.8884181
+          ],
+          [
+            -98.4372603,
+            18.8890935
+          ],
+          [
+            -98.4373159,
+            18.8895487
+          ],
+          [
+            -98.4373766,
+            18.8900484
+          ],
+          [
+            -98.4373997,
+            18.8902814
+          ],
+          [
+            -98.4374122,
+            18.8904073
+          ],
+          [
+            -98.4374273,
+            18.8905808
+          ],
+          [
+            -98.4374452,
+            18.8907686
+          ],
+          [
+            -98.4374692,
+            18.8909933
+          ],
+          [
+            -98.4375524,
+            18.8916924
+          ],
+          [
+            -98.4375618,
+            18.8917602
+          ],
+          [
+            -98.4376708,
+            18.8927864
+          ],
+          [
+            -98.4377175,
+            18.8928819
+          ],
+          [
+            -98.4377933,
+            18.8935982
+          ],
+          [
+            -98.4378205,
+            18.8938552
+          ],
+          [
+            -98.4379288,
+            18.8949019
+          ],
+          [
+            -98.4380085,
+            18.8957052
+          ],
+          [
+            -98.4380857,
+            18.8964994
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-regreso-6",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 6,
+        "segmentName": "Boulevard Ferrocarriles",
+        "description": "Continúa por Boulevard Ferrocarriles (altura 3) para incorporarse nuevamente a Avenida Independencia (altura 1316).",
+        "direction": "regreso",
+        "streets": [
+          "Boulevard Ferrocarriles",
+          "Avenida Independencia"
+        ],
+        "networkStreets": [
+          "Calzada Oaxaca"
+        ],
+        "lengthMeters": 417.8,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "Ferrocarriles 3; Independencia 1316"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4380857,
+            18.8964994
+          ],
+          [
+            -98.4380858,
+            18.8966662
+          ],
+          [
+            -98.4380558,
+            18.8968735
+          ],
+          [
+            -98.4380488,
+            18.896923
+          ],
+          [
+            -98.4380285,
+            18.8970044
+          ],
+          [
+            -98.4379637,
+            18.897299
+          ],
+          [
+            -98.4377302,
+            18.8983546
+          ],
+          [
+            -98.4373972,
+            18.8997237
+          ],
+          [
+            -98.4373562,
+            18.8999001
+          ],
+          [
+            -98.4373148,
+            18.9000683
+          ],
+          [
+            -98.4373025,
+            18.9001216
+          ],
+          [
+            -98.4372911,
+            18.9001763
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centro-valle-sur-regreso-7",
+      "properties": {
+        "kind": "route",
+        "routeId": "centro-valle-sur",
+        "routeName": "Centro – Valle Sur",
+        "segmentOrder": 7,
+        "segmentName": "Tramo final",
+        "description": "Avanza por Avenida Independencia pasando la esquina con Calle 13 Poniente y llega hasta el tramo final en Avenida Independencia (entre los números 511 y 506), a un costado del centro.",
+        "direction": "regreso",
+        "streets": [
+          "Avenida Independencia"
+        ],
+        "networkStreets": [
+          "Avenida Independencia"
+        ],
+        "lengthMeters": 275.1,
+        "streetMatchPercent": 100,
+        "againstOsmDirectionMeters": 0,
+        "approximate": false,
+        "streetNumbers": "511–506",
+        "crossings": [
+          "Calle 13 Poniente"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -98.4372911,
+            18.9001763
+          ],
+          [
+            -98.4372547,
+            18.9003765
+          ],
+          [
+            -98.4372053,
+            18.900648
+          ],
+          [
+            -98.4369737,
+            18.9016477
+          ],
+          [
+            -98.4367567,
+            18.9025974
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   formatReportAuthorName,
@@ -24,6 +30,11 @@ interface StatusChangeResponse {
   error?: string;
 }
 
+interface DenunciaResponse {
+  message?: string;
+  error?: string;
+}
+
 interface ReportDetailData {
   id: string;
   title: string;
@@ -43,6 +54,9 @@ interface ReportDetailData {
   userVote: VoteType | null;
   canVote: boolean;
   voteDisabledMessage: string | null;
+  canReport: boolean;
+  hasReported: boolean;
+  reportDisabledMessage: string | null;
 }
 
 interface ReportDetailProps {
@@ -120,6 +134,11 @@ export default function ReportDetail({
   const [isVoting, setIsVoting] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [isDenunciaFormOpen, setIsDenunciaFormOpen] = useState(false);
+  const [denunciaReason, setDenunciaReason] = useState("");
+  const [denunciaError, setDenunciaError] = useState<string | null>(null);
+  const [denunciaSuccess, setDenunciaSuccess] = useState<string | null>(null);
+  const [isSubmittingDenuncia, setIsSubmittingDenuncia] = useState(false);
   const [hasImageError, setHasImageError] = useState(false);
   const [isImageExpanded, setIsImageExpanded] = useState(false);
   const [badgeTooltip, setBadgeTooltip] = useState<BadgeTooltip | null>(null);
@@ -133,6 +152,10 @@ export default function ReportDetail({
     const loadDetail = async () => {
       setIsLoading(true);
       setLoadError(null);
+      setIsDenunciaFormOpen(false);
+      setDenunciaReason("");
+      setDenunciaError(null);
+      setDenunciaSuccess(null);
       try {
         const response = await fetch(`/reports/${reportId}`, {
           cache: "no-store",
@@ -320,6 +343,74 @@ export default function ReportDetail({
     }
   };
 
+  const submitDenuncia = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!detail?.canReport || isSubmittingDenuncia) return;
+
+    const reason = denunciaReason.trim();
+    if (!reason) {
+      setDenunciaError("Escribe el motivo de la denuncia.");
+      return;
+    }
+
+    setIsSubmittingDenuncia(true);
+    setDenunciaError(null);
+    try {
+      const response = await fetch(
+        `/reports/${encodeURIComponent(reportId)}/denuncias`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason }),
+        }
+      );
+      const result = (await response.json()) as DenunciaResponse;
+      if (response.status === 409) {
+        setDetail((current) =>
+          current
+            ? {
+                ...current,
+                canReport: false,
+                hasReported: true,
+                reportDisabledMessage: "Ya denunciaste este reporte.",
+              }
+            : current
+        );
+        setIsDenunciaFormOpen(false);
+        setDenunciaReason("");
+        setDenunciaSuccess(result.error ?? "Ya denunciaste este reporte.");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(result.error ?? "No se pudo registrar la denuncia.");
+      }
+
+      setDetail((current) =>
+        current
+          ? {
+              ...current,
+              canReport: false,
+              hasReported: true,
+              reportDisabledMessage: "Ya denunciaste este reporte.",
+            }
+          : current
+      );
+      setDenunciaReason("");
+      setIsDenunciaFormOpen(false);
+      setDenunciaSuccess(
+        result.message ?? "La denuncia del reporte y de su autor fue registrada."
+      );
+    } catch (error) {
+      setDenunciaError(
+        error instanceof Error
+          ? error.message
+          : "Ocurrió un error al registrar la denuncia."
+      );
+    } finally {
+      setIsSubmittingDenuncia(false);
+    }
+  };
+
   const updateStatus = async (status: string) => {
     if (
       !detail?.canManageStatus ||
@@ -387,8 +478,21 @@ export default function ReportDetail({
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            aria-label="Reportar este reporte"
-            className="grid size-6 cursor-pointer place-items-center rounded text-enphasis-red hover:bg-enphasis-red/10 focus-visible:outline-2 focus-visible:outline-enphasis-red"
+            aria-label={
+              detail?.hasReported
+                ? "Ya denunciaste este reporte"
+                : "Denunciar reporte y autor"
+            }
+            aria-expanded={isDenunciaFormOpen}
+            aria-controls={`report-denuncia-form-${reportId}`}
+            title={detail?.reportDisabledMessage ?? undefined}
+            disabled={isLoading || !detail || detail.hasReported || isSubmittingDenuncia}
+            onClick={() => {
+              setDenunciaError(null);
+              setDenunciaSuccess(null);
+              setIsDenunciaFormOpen((isOpen) => !isOpen);
+            }}
+            className="grid size-6 cursor-pointer place-items-center rounded text-enphasis-red hover:bg-enphasis-red/10 focus-visible:outline-2 focus-visible:outline-enphasis-red disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="material-icons-round text-xl" aria-hidden="true">
               report
@@ -406,6 +510,86 @@ export default function ReportDetail({
           </button>
         </div>
       </header>
+
+      {denunciaSuccess && (
+        <p
+          role="status"
+          className="m-0 rounded-lg bg-enphasis-green/10 p-2 text-sm text-enphasis-green"
+        >
+          {denunciaSuccess}
+        </p>
+      )}
+
+      {isDenunciaFormOpen && detail && (
+        detail.canReport ? (
+          <form
+            id={`report-denuncia-form-${reportId}`}
+            onSubmit={(event) => void submitDenuncia(event)}
+            className="space-y-2 rounded-xl border border-olive-seasoning p-3"
+          >
+            <label
+              htmlFor={`report-denuncia-reason-${reportId}`}
+              className="block text-sm font-semibold"
+            >
+              Motivo de la denuncia
+            </label>
+            <p className="m-0 text-xs">
+              La denuncia se asociará con este reporte y con quien lo publicó.
+            </p>
+            <textarea
+              id={`report-denuncia-reason-${reportId}`}
+              value={denunciaReason}
+              onChange={(event) => setDenunciaReason(event.target.value)}
+              maxLength={500}
+              rows={3}
+              required
+              disabled={isSubmittingDenuncia}
+              aria-describedby={`report-denuncia-count-${reportId}`}
+              className="w-full resize-y rounded-lg border border-olive-seasoning bg-white p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-night-sky disabled:opacity-60"
+            />
+            <p
+              id={`report-denuncia-count-${reportId}`}
+              className="m-0 text-right text-xs text-night-sky/70"
+            >
+              {denunciaReason.length}/500
+            </p>
+            {denunciaError && (
+              <p role="alert" className="m-0 text-sm text-enphasis-red">
+                {denunciaError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDenunciaFormOpen(false);
+                  setDenunciaError(null);
+                }}
+                disabled={isSubmittingDenuncia}
+                className="cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold text-night-sky hover:bg-night-sky/10 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingDenuncia || !denunciaReason.trim()}
+                className="cursor-pointer rounded-full bg-enphasis-red px-3 py-1.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isSubmittingDenuncia ? "Enviando..." : "Enviar denuncia"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div
+            id={`report-denuncia-form-${reportId}`}
+            role="status"
+            className="rounded-lg bg-night-sky/5 p-3 text-sm"
+          >
+            {detail.reportDisabledMessage ??
+              "No puedes denunciar este reporte actualmente."}
+          </div>
+        )
+      )}
 
       {isLoading ? (
         <p role="status" className="m-0 py-8 text-center text-sm">

@@ -25,13 +25,6 @@ interface OfficialReportDetailData {
   hasThanked: boolean;
 }
 
-interface NewlyUnlockedBadge {
-  id: number;
-  name: string;
-  description: string;
-  iconUrl: string;
-}
-
 interface OfficialReportDetailProps {
   report: OfficialReportDetailData;
   presentation: 'popup' | 'modal';
@@ -46,7 +39,6 @@ interface OfficialReportDetailProps {
 interface ThanksResponse {
   thanksCount: number;
   hasThanked: boolean;
-  newlyUnlockedBadges: NewlyUnlockedBadge[];
   error?: string;
 }
 
@@ -94,35 +86,16 @@ function ReportCard({
   const { isLoaded: isAuthLoaded, isSignedIn } = useAuth();
   const [isThanking, setIsThanking] = useState(false);
   const [thanksError, setThanksError] = useState<string | null>(null);
-  const [newlyUnlockedBadges, setNewlyUnlockedBadges] = useState<
-    NewlyUnlockedBadge[]
-  >([]);
-  const [isUnlockDialogVisible, setIsUnlockDialogVisible] = useState(false);
   const thanksRequestInFlight = useRef(false);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (newlyUnlockedBadges.length > 0) {
-        setNewlyUnlockedBadges([]);
-        setIsUnlockDialogVisible(false);
-      } else if (presentation === 'modal') {
-        onClose();
-      }
+      if (event.key === 'Escape' && presentation === 'modal') onClose();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [newlyUnlockedBadges.length, onClose, presentation]);
-
-  useEffect(() => {
-    if (newlyUnlockedBadges.length === 0) return;
-
-    const frameId = window.requestAnimationFrame(() => {
-      setIsUnlockDialogVisible(true);
-    });
-    return () => window.cancelAnimationFrame(frameId);
-  }, [newlyUnlockedBadges]);
+  }, [onClose, presentation]);
 
   const thankAuthority = async () => {
     if (
@@ -147,7 +120,6 @@ function ReportCard({
       }
 
       onThanksChanged(report.id, result.thanksCount, result.hasThanked);
-      setNewlyUnlockedBadges(result.newlyUnlockedBadges ?? []);
     } catch (error) {
       setThanksError(
         error instanceof Error
@@ -384,101 +356,23 @@ function ReportCard({
     </article>
   );
 
-  const unlockedBadgeDialog =
-    newlyUnlockedBadges.length > 0 && typeof document !== 'undefined'
-      ? createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="newly-unlocked-badge-title"
-            className={`fixed inset-0 z-1700 flex items-center justify-center bg-black/70 p-4 transition-opacity duration-200 motion-reduce:transition-none ${
-              isUnlockDialogVisible ? 'opacity-100' : 'opacity-0'
-            }`}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) {
-                setNewlyUnlockedBadges([]);
-                setIsUnlockDialogVisible(false);
-              }
-            }}
-          >
-            <section
-              className={`w-full max-w-sm rounded-2xl border-2 border-olive-seasoning bg-volcano-snow p-5 text-night-sky shadow-2xl transition-transform duration-200 motion-reduce:transition-none ${
-                isUnlockDialogVisible ? 'scale-100' : 'scale-95'
-              }`}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <h2
-                  id="newly-unlocked-badge-title"
-                  className="m-0 text-xl font-bold text-oficial-blue"
-                >
-                  ¡Insignia desbloqueada!
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewlyUnlockedBadges([]);
-                    setIsUnlockDialogVisible(false);
-                  }}
-                  aria-label="Cerrar insignias desbloqueadas"
-                  className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-night-sky/10"
-                >
-                  <span className="material-icons-round" aria-hidden="true">
-                    close
-                  </span>
-                </button>
-              </div>
-              <div className="space-y-3">
-                {newlyUnlockedBadges.map((badge) => (
-                  <div key={badge.id} className="flex items-center gap-3">
-                    <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-sunday-church/50 p-2">
-                      {/* Badge icons are stored as URLs and may use arbitrary hosts. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={badge.iconUrl}
-                        alt=""
-                        aria-hidden="true"
-                        className="size-full object-contain"
-                      />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="m-0 text-base font-bold">{badge.name}</h3>
-                      <p className="m-0! mt-1 text-sm">{badge.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>,
-          document.body
-        )
-      : null;
-
   if (presentation === 'popup') {
-    return (
-      <>
-        {card}
-        {unlockedBadgeDialog}
-      </>
-    );
+    return card;
   }
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`official-report-detail-${report.id}`}
-        className="fixed inset-0 z-1600 flex items-center justify-center bg-black/50 p-3"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
-      >
-        {card}
-      </div>
-      {unlockedBadgeDialog}
-    </>,
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={`official-report-detail-${report.id}`}
+      className="fixed inset-0 z-1600 flex items-center justify-center bg-black/50 p-3"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {card}
+    </div>,
     document.body
   );
 }

@@ -77,6 +77,36 @@ export async function GET(
       return NextResponse.json({ error: 'El reporte solicitado no existe.' }, { status: 404 });
     }
 
+    const previousDenuncia = dbUser
+      ? await prisma.denuncias.findFirst({
+          where: {
+            reporter_user_id: dbUser.id,
+            reported_report_id: report.id,
+          },
+          select: { id: true },
+        })
+      : null;
+    const hasReported = previousDenuncia !== null;
+    const canReport =
+      dbUser !== null &&
+      isUserActiveOrSuspensionExpired(dbUser) &&
+      dbUser.role === 'CIUDADANO' &&
+      report.user_id !== dbUser.id &&
+      !hasReported;
+    const reportDisabledMessage = hasReported
+      ? 'Ya denunciaste este reporte.'
+      : !clerkId
+        ? 'Inicia sesión para denunciar este reporte.'
+        : !dbUser
+          ? 'Tu usuario todavía no está sincronizado.'
+          : dbUser.role !== 'CIUDADANO'
+            ? 'Solo los usuarios ciudadanos pueden denunciar.'
+            : !isUserActiveOrSuspensionExpired(dbUser)
+              ? 'Tu cuenta no puede denunciar actualmente.'
+              : report.user_id === dbUser.id
+                ? 'No puedes denunciar tu propio reporte.'
+                : null;
+
     const rating = dbUser
       ? await prisma.reportRatings.findUnique({
           where: {
@@ -133,6 +163,9 @@ export async function GET(
         userVote,
         canVote,
         voteDisabledMessage,
+        canReport,
+        hasReported,
+        reportDisabledMessage,
         canManageStatus:
           dbUser?.role === 'AUTORIDAD' &&
           dbUser.Authorities?.is_verified === true,

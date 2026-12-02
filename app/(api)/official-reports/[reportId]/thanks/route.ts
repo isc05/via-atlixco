@@ -6,13 +6,6 @@ import { prisma } from '@/lib/prisma';
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface NewlyUnlockedBadge {
-  id: number;
-  name: string;
-  description: string;
-  iconUrl: string;
-}
-
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ reportId: string }> }
@@ -68,10 +61,7 @@ export async function POST(
       | {
           kind: 'success';
           thanksCount: number;
-          actionPoints: number;
-          collaborationLevel: number;
           hasThanked: true;
-          newlyUnlockedBadges: NewlyUnlockedBadge[];
         };
     try {
       result = await prisma.$transaction(async (tx) => {
@@ -105,95 +95,37 @@ export async function POST(
         });
 
         if (existingThanks) {
-          const [currentReport, currentUser] = await Promise.all([
-            tx.officialReports.findUnique({
-              where: { id: reportId },
-              select: { thanks_count: true },
-            }),
-            tx.users.findUnique({
-              where: { id: user.id },
-              select: { action_points: true, collaboration_level: true },
-            }),
-          ]);
+          const currentReport = await tx.officialReports.findUnique({
+            where: { id: reportId },
+            select: { thanks_count: true },
+          });
           if (!currentReport) {
             throw new Error('No se pudo consultar el contador actualizado.');
-          }
-          if (!currentUser) {
-            throw new Error('No se pudo consultar la gamificación actualizada.');
           }
 
           return {
             kind: 'success' as const,
             thanksCount: currentReport.thanks_count,
-            actionPoints: currentUser.action_points,
-            collaborationLevel: currentUser.collaboration_level,
             hasThanked: true as const,
-            newlyUnlockedBadges: [],
           };
         }
-
-        const previouslyOwnedBadges = await tx.userBadges.findMany({
-          where: { user_id: user.id },
-          select: { badge_id: true },
-        });
-        const previouslyOwnedBadgeIds = new Set(
-          previouslyOwnedBadges.map(({ badge_id }) => badge_id)
-        );
 
         await tx.officialReportThanks.create({
           data: { official_report_id: reportId, user_id: user.id },
         });
 
-        const [updatedReport, updatedUser, updatedUserBadges] =
-          await Promise.all([
-            tx.officialReports.findUnique({
-              where: { id: reportId },
-              select: { thanks_count: true },
-            }),
-            tx.users.findUnique({
-              where: { id: user.id },
-              select: { action_points: true, collaboration_level: true },
-            }),
-            tx.userBadges.findMany({
-              where: { user_id: user.id },
-              select: { badge_id: true },
-            }),
-          ]);
+        const updatedReport = await tx.officialReports.findUnique({
+          where: { id: reportId },
+          select: { thanks_count: true },
+        });
         if (!updatedReport) {
           throw new Error('No se pudo consultar el contador actualizado.');
         }
-        if (!updatedUser) {
-          throw new Error('No se pudo consultar la gamificación actualizada.');
-        }
-
-        const newlyUnlockedBadgeIds = updatedUserBadges
-          .map(({ badge_id }) => badge_id)
-          .filter((badgeId) => !previouslyOwnedBadgeIds.has(badgeId));
-        const newlyUnlockedBadges =
-          newlyUnlockedBadgeIds.length > 0
-            ? await tx.badges.findMany({
-                where: { id: { in: newlyUnlockedBadgeIds } },
-                select: {
-                  id: true,
-                  name: true,
-                  description: true,
-                  icon_url: true,
-                },
-              })
-            : [];
 
         return {
           kind: 'success' as const,
           thanksCount: updatedReport.thanks_count,
-          actionPoints: updatedUser.action_points,
-          collaborationLevel: updatedUser.collaboration_level,
           hasThanked: true as const,
-          newlyUnlockedBadges: newlyUnlockedBadges.map((badge) => ({
-            id: badge.id,
-            name: badge.name,
-            description: badge.description,
-            iconUrl: badge.icon_url,
-          })),
         };
       });
     } catch (error) {
@@ -201,7 +133,7 @@ export async function POST(
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        const [thanks, report, updatedUser] = await Promise.all([
+        const [thanks, report] = await Promise.all([
           prisma.officialReportThanks.findUnique({
             where: {
               official_report_id_user_id: {
@@ -215,20 +147,13 @@ export async function POST(
             where: { id: reportId },
             select: { thanks_count: true },
           }),
-          prisma.users.findUnique({
-            where: { id: user.id },
-            select: { action_points: true, collaboration_level: true },
-          }),
         ]);
 
-        if (thanks && report && updatedUser) {
+        if (thanks && report) {
           return NextResponse.json(
             {
               thanksCount: report.thanks_count,
-              actionPoints: updatedUser.action_points,
-              collaborationLevel: updatedUser.collaboration_level,
               hasThanked: true,
-              newlyUnlockedBadges: [],
             },
             { status: 200 }
           );

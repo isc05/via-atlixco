@@ -8,9 +8,12 @@ import {
   Marker,
   Popup,
   TileLayer,
+  useMap,
   useMapEvents,
 } from "react-leaflet";
 import type { ComponentProps } from "react";
+import { useUser } from "@clerk/nextjs";
+import LogoViaAtlixco from "@/app/(icon)/icon.png";
 import citizenPin from "@/assets/ReportsPin/pinCiudadano.png";
 import officialPin from "@/assets/ReportsPin/pinOficial.png";
 import ReportDetail from "@/components/map/ReportDetail";
@@ -33,6 +36,7 @@ import type {
   FeatureCollection,
   LineString,
   MultiLineString,
+  Point,
 } from "geojson";
 import "leaflet/dist/leaflet.css";
 
@@ -41,6 +45,7 @@ type StreetSegment = Feature<LineString | MultiLineString>;
 
 interface MapViewerProps {
   showCoverage: boolean;
+  showPublicTransport?: boolean;
   selectionTarget?: "tramo" | "desvio" | null;
   selectedOfficialLocation?: SelectedStreetLocation | null;
   pendingDetourLocation?: SelectedStreetLocation | null;
@@ -97,6 +102,54 @@ function MapClickSelector({
   return null;
 }
 
+function CurrentLocationMarker({
+  position,
+  avatarUrl,
+}: {
+  position: [number, number];
+  avatarUrl: string;
+}) {
+  const map = useMap();
+  const icon = useMemo(
+    () =>
+      L.icon({
+        iconUrl: avatarUrl,
+        iconSize: [52, 52],
+        iconAnchor: [26, 26],
+        className: "current-user-location-marker",
+      }),
+    [avatarUrl]
+  );
+
+  useEffect(() => {
+    map.flyTo(position, Math.max(map.getZoom(), 16), { duration: 0.6 });
+  }, [map, position]);
+
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      interactive={false}
+      keyboard={false}
+      title="Tu ubicación actual"
+      alt="Tu ubicación actual"
+    />
+  );
+}
+
+function getLocationErrorMessage(error: GeolocationPositionError): string {
+  if (error.code === 1) {
+    return "Permite el acceso a tu ubicación en el navegador para mostrarla en el mapa.";
+  }
+  if (error.code === 2) {
+    return "No se pudo determinar tu ubicación. Comprueba los servicios de ubicación e inténtalo de nuevo.";
+  }
+  if (error.code === 3) {
+    return "La solicitud de ubicación tardó demasiado. Inténtalo de nuevo.";
+  }
+  return "No se pudo obtener tu ubicación. Inténtalo de nuevo.";
+}
+
 interface MapReportBase {
   id: string;
   title: string;
@@ -140,6 +193,151 @@ interface SelectedReportDetail {
 
 const REPORT_REFRESH_INTERVAL_MS = 5000;
 
+interface TransitRouteProperties {
+  kind: "route";
+  routeId: string;
+  routeName: string;
+  segmentOrder: number;
+  segmentName: string;
+  description: string;
+  direction: string;
+  routeNumber?: string;
+  concession?: string;
+}
+
+interface TaxiSiteProperties {
+  kind: "taxi_site";
+  name: string;
+  phone: string;
+  address: string;
+}
+
+type TransitRouteFeature = Feature<LineString, TransitRouteProperties>;
+type TaxiSiteFeature = Feature<Point, TaxiSiteProperties>;
+
+interface TransitBase {
+  id: string;
+  routeId: string;
+  routeName: string;
+  direction: string;
+  segmentName: string;
+  routeNumber?: string;
+  concession?: string;
+  position: [number, number];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isTransitRouteFeature(value: unknown): value is TransitRouteFeature {
+  if (!isRecord(value) || !isRecord(value.properties) || !isRecord(value.geometry)) {
+    return false;
+  }
+  const properties = value.properties;
+  const geometry = value.geometry;
+  return (
+    value.type === "Feature" &&
+    typeof value.id === "string" &&
+    geometry.type === "LineString" &&
+    Array.isArray(geometry.coordinates) &&
+    geometry.coordinates.length >= 2 &&
+    geometry.coordinates.every(
+      (coordinate) =>
+        Array.isArray(coordinate) &&
+        coordinate.length >= 2 &&
+        typeof coordinate[0] === "number" &&
+        Number.isFinite(coordinate[0]) &&
+        typeof coordinate[1] === "number" &&
+        Number.isFinite(coordinate[1])
+    ) &&
+    properties.kind === "route" &&
+    typeof properties.routeId === "string" &&
+    typeof properties.routeName === "string" &&
+    typeof properties.segmentOrder === "number" &&
+    typeof properties.segmentName === "string" &&
+    typeof properties.description === "string" &&
+    typeof properties.direction === "string" &&
+    (properties.routeNumber === undefined ||
+      typeof properties.routeNumber === "string") &&
+    (properties.concession === undefined ||
+      typeof properties.concession === "string")
+  );
+}
+
+function isTaxiSiteFeature(value: unknown): value is TaxiSiteFeature {
+  if (!isRecord(value) || !isRecord(value.properties) || !isRecord(value.geometry)) {
+    return false;
+  }
+  const properties = value.properties;
+  const coordinates = value.geometry.coordinates;
+  return (
+    value.type === "Feature" &&
+    typeof value.id === "string" &&
+    value.geometry.type === "Point" &&
+    Array.isArray(coordinates) &&
+    coordinates.length >= 2 &&
+    typeof coordinates[0] === "number" &&
+    Number.isFinite(coordinates[0]) &&
+    typeof coordinates[1] === "number" &&
+    Number.isFinite(coordinates[1]) &&
+    properties.kind === "taxi_site" &&
+    typeof properties.name === "string" &&
+    typeof properties.phone === "string" &&
+    typeof properties.address === "string"
+  );
+}
+
+function getTransitBases(routes: TransitRouteFeature[]): TransitBase[] {
+  const routeGroups = new Map<string, TransitRouteFeature[]>();
+  for (const route of routes) {
+    const key = `${route.properties.routeId}:${route.properties.direction}`;
+    const group = routeGroups.get(key) ?? [];
+    group.push(route);
+    routeGroups.set(key, group);
+  }
+
+  const bases = new Map<string, TransitBase>();
+  for (const [groupKey, segments] of routeGroups) {
+    segments.sort(
+      (left, right) =>
+        left.properties.segmentOrder - right.properties.segmentOrder
+    );
+    const endpoints = [
+      { feature: segments[0], coordinate: segments[0].geometry.coordinates[0] },
+      {
+        feature: segments[segments.length - 1],
+        coordinate:
+          segments[segments.length - 1].geometry.coordinates[
+            segments[segments.length - 1].geometry.coordinates.length - 1
+          ],
+      },
+    ];
+
+    for (const [index, endpoint] of endpoints.entries()) {
+      const { properties } = endpoint.feature;
+      const position: [number, number] = [
+        endpoint.coordinate[1],
+        endpoint.coordinate[0],
+      ];
+      const locationKey = `${properties.routeId}:${position[0].toFixed(5)},${position[1].toFixed(5)}`;
+      if (bases.has(locationKey)) continue;
+      bases.set(locationKey, {
+        id: `${groupKey}:${index === 0 ? "start" : "end"}`,
+        routeId: properties.routeId,
+        routeName: properties.routeName,
+        direction: properties.direction,
+        segmentName: properties.segmentName,
+        routeNumber: properties.routeNumber,
+        concession: properties.concession,
+        position,
+      });
+    }
+  }
+
+  return Array.from(bases.values());
+}
+
 const reportIcons = {
   CIUDADANO: L.icon({
     iconUrl: citizenPin.src,
@@ -152,6 +350,23 @@ const reportIcons = {
     iconSize: [40, 40],
     iconAnchor: [20, 40],
     popupAnchor: [0, -40],
+  }),
+};
+
+const transitIcons = {
+  bus: L.divIcon({
+    className: "public-transport-marker public-transport-marker--bus",
+    html: '<span class="material-icons-round" aria-hidden="true">directions_bus</span>',
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    popupAnchor: [0, -20],
+  }),
+  taxi: L.divIcon({
+    className: "public-transport-marker public-transport-marker--taxi",
+    html: '<span class="material-icons-round" aria-hidden="true">local_taxi</span>',
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    popupAnchor: [0, -20],
   }),
 };
 
@@ -221,6 +436,7 @@ function OfficialReportPreview({
 
 export default function MapViewer({
   showCoverage,
+  showPublicTransport = false,
   selectionTarget = null,
   selectedOfficialLocation = null,
   pendingDetourLocation = null,
@@ -234,10 +450,18 @@ export default function MapViewer({
   onCancelStreetSelection,
   onGamificationChanged,
 }: MapViewerProps) {
+  const { user } = useUser();
   const [geojsonData, setGeojsonData] = useState<GeoJSONData | null>(null);
   const [streetFeatures, setStreetFeatures] = useState<StreetFeature[] | null>(
     null
   );
+  const [transitRoutes, setTransitRoutes] = useState<TransitRouteFeature[]>([]);
+  const [taxiSites, setTaxiSites] = useState<TaxiSiteFeature[]>([]);
+  const [selectedTransitRouteId, setSelectedTransitRouteId] = useState<
+    string | null
+  >(null);
+  const [transitError, setTransitError] = useState<string | null>(null);
+  const [isTransitLoading, setIsTransitLoading] = useState(false);
   const [reports, setReports] = useState<MapReport[]>([]);
   const [selectedReportDetail, setSelectedReportDetail] =
     useState<SelectedReportDetail | null>(null);
@@ -249,10 +473,126 @@ export default function MapViewer({
   const [selectionError, setSelectionError] = useState<string | null>(null);
   const [isCoverageLoading, setIsCoverageLoading] = useState(false);
   const [isStreetLoading, setIsStreetLoading] = useState(false);
+  const [currentUserLocation, setCurrentUserLocation] = useState<
+    [number, number] | null
+  >(null);
+  const [isLocatingUser, setIsLocatingUser] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const markerRefs = useRef(new Map<string, L.Marker>());
   const popupRefs = useRef(new Map<string, L.Popup>());
   const officialLocationMarkerRef = useRef<L.Marker | null>(null);
   const detourLocationMarkerRef = useRef<L.Marker | null>(null);
+  const userAvatarUrl = user?.imageUrl ?? LogoViaAtlixco.src;
+
+  const showCurrentLocation = () => {
+    setLocationError(null);
+    if (!window.isSecureContext) {
+      setLocationError(
+        "La ubicación requiere HTTPS o probar desde localhost."
+      );
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationError("Tu navegador no soporta la geolocalización.");
+      return;
+    }
+
+    setIsLocatingUser(true);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setCurrentUserLocation([
+            position.coords.latitude,
+            position.coords.longitude,
+          ]);
+          setIsLocatingUser(false);
+        },
+        (error) => {
+          setLocationError(getLocationErrorMessage(error));
+          setIsLocatingUser(false);
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 30000,
+          timeout: 15000,
+        }
+      );
+    } catch (error) {
+      setLocationError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo iniciar la geolocalización."
+      );
+      setIsLocatingUser(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!showPublicTransport || transitRoutes.length > 0 || taxiSites.length > 0) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let isMounted = true;
+
+    const loadPublicTransport = async () => {
+      setIsTransitLoading(true);
+      setTransitError(null);
+      try {
+        const [routesResponse, taxisResponse] = await Promise.all([
+          fetch("/public-transport-atlixco.json", {
+            signal: controller.signal,
+          }),
+          fetch("/taxis-atlixco.json", { signal: controller.signal }),
+        ]);
+        if (!routesResponse.ok || !taxisResponse.ok) {
+          throw new Error("No se pudieron cargar las rutas y sitios de transporte.");
+        }
+
+        const [routesData, taxisData]: [unknown, unknown] = await Promise.all([
+          routesResponse.json(),
+          taxisResponse.json(),
+        ]);
+        if (
+          !isRecord(routesData) ||
+          routesData.type !== "FeatureCollection" ||
+          !Array.isArray(routesData.features) ||
+          routesData.features.length === 0 ||
+          !routesData.features.every(isTransitRouteFeature) ||
+          !isRecord(taxisData) ||
+          taxisData.type !== "FeatureCollection" ||
+          !Array.isArray(taxisData.features) ||
+          taxisData.features.length === 0 ||
+          !taxisData.features.every(isTaxiSiteFeature)
+        ) {
+          throw new Error("Los datos de transporte tienen un formato inválido.");
+        }
+
+        if (isMounted) {
+          setTransitRoutes(routesData.features);
+          setTaxiSites(taxisData.features);
+        }
+      } catch (error) {
+        if (isMounted && !controller.signal.aborted) {
+          setTransitError(
+            error instanceof Error
+              ? error.message
+              : "Ocurrió un error al cargar el transporte público."
+          );
+        }
+      } finally {
+        if (isMounted && !controller.signal.aborted) {
+          setIsTransitLoading(false);
+        }
+      }
+    };
+
+    void loadPublicTransport();
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
+  }, [showPublicTransport, taxiSites.length, transitRoutes.length]);
 
   useEffect(() => {
     if (selectedReportDetail?.presentation !== "popup") {
@@ -466,6 +806,10 @@ export default function MapViewer({
         : null,
     [selectedOfficialLocation, streetFeatures]
   );
+  const transitBases = useMemo(
+    () => getTransitBases(transitRoutes),
+    [transitRoutes]
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -523,6 +867,9 @@ export default function MapViewer({
 
   const mapMessage =
     reportError ??
+    (showPublicTransport
+      ? transitError ?? (isTransitLoading ? "Cargando transporte público..." : null)
+      : null) ??
     (showCoverage
       ? coverageError ?? (isCoverageLoading ? "Cargando cobertura del sistema..." : null)
       : null);
@@ -570,6 +917,32 @@ export default function MapViewer({
           </button>
         </div>
       )}
+      <button
+        type="button"
+        onClick={showCurrentLocation}
+        disabled={isLocatingUser}
+        aria-label={
+          isLocatingUser
+            ? "Obteniendo tu ubicación actual"
+            : currentUserLocation
+              ? "Actualizar mi ubicación actual"
+              : "Mostrar mi ubicación actual"
+        }
+        title="Mostrar mi ubicación actual"
+        className="absolute right-4 top-32 z-1000 grid size-12 cursor-pointer place-items-center rounded-full border-2 border-olive-seasoning bg-volcano-snow text-night-sky shadow-md hover:bg-sunday-church focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night-sky disabled:cursor-wait disabled:opacity-70"
+      >
+        <span className="material-icons-round text-2xl" aria-hidden="true">
+          {isLocatingUser ? "location_searching" : "my_location"}
+        </span>
+      </button>
+      {locationError && (
+        <p
+          role="alert"
+          className="absolute right-4 top-44 z-1000 m-0 max-w-xs rounded-lg bg-volcano-snow px-3 py-2 text-sm text-night-sky shadow-md"
+        >
+          {locationError}
+        </p>
+      )}
       <MapContainer
         center={[18.904, -98.434]}
         zoom={14}
@@ -587,9 +960,15 @@ export default function MapViewer({
           }
         />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        {currentUserLocation && (
+          <CurrentLocationMarker
+            position={currentUserLocation}
+            avatarUrl={userAvatarUrl}
+          />
+        )}
 
         {showCoverage && geojsonData && (
           <GeoJSON
@@ -625,6 +1004,112 @@ export default function MapViewer({
             }}
           />
         )}
+
+        {showPublicTransport &&
+          [...transitRoutes]
+            .sort(
+              (left, right) =>
+                Number(
+                  left.properties.routeId === selectedTransitRouteId
+                ) -
+                Number(right.properties.routeId === selectedTransitRouteId)
+            )
+            .map((route) => {
+              const isSelected =
+                route.properties.routeId === selectedTransitRouteId;
+              return (
+                <GeoJSON
+                  key={route.id}
+                  data={route}
+                  style={{
+                    color: isSelected ? "#ff62c3" : "#93aa77",
+                    weight: isSelected ? 8 : 5,
+                    opacity: isSelected ? 1 : 0.9,
+                  }}
+                />
+              );
+            })}
+
+        {showPublicTransport &&
+          transitBases.map((base) => (
+            <Marker
+              key={`transit-base-${base.id}`}
+              position={base.position}
+              icon={transitIcons.bus}
+              eventHandlers={{
+                click: () => setSelectedTransitRouteId(base.routeId),
+              }}
+            >
+              <Popup closeButton className="report-popup transport-popup">
+                <article className="w-56 space-y-2 text-center text-night-sky">
+                  <h3 className="m-0 border-b-2 border-olive-seasoning pb-1 text-lg leading-tight">
+                    {base.routeName}
+                  </h3>
+                  <div className="flex items-center justify-center gap-2 text-tourist-flower">
+                    <span className="text-sm font-semibold text-night-sky">
+                      {base.routeNumber
+                        ? `Ruta ${base.routeNumber}`
+                        : base.direction === "ida"
+                          ? "Ida"
+                          : "Regreso"}
+                    </span>
+                    <span
+                      className="material-icons-round text-2xl"
+                      aria-hidden="true"
+                    >
+                      directions_bus
+                    </span>
+                  </div>
+                  {base.concession ? (
+                    <p className="m-0 text-sm">
+                      Concesión {base.concession}
+                    </p>
+                  ) : (
+                    <p className="m-0 text-sm">{base.segmentName}</p>
+                  )}
+                </article>
+              </Popup>
+            </Marker>
+          ))}
+
+        {showPublicTransport &&
+          taxiSites.map((site) => (
+            <Marker
+              key={site.id}
+              position={[
+                site.geometry.coordinates[1],
+                site.geometry.coordinates[0],
+              ]}
+              icon={transitIcons.taxi}
+            >
+              <Popup closeButton className="report-popup transport-popup">
+                <article className="w-56 space-y-2 text-center text-night-sky">
+                  <h3 className="m-0 border-b-2 border-olive-seasoning pb-1 text-lg leading-tight">
+                    {site.properties.name}
+                  </h3>
+                  <a
+                    href={`tel:${site.properties.phone.replace(/\D/g, "")}`}
+                    className="flex items-center justify-center gap-2 text-lg text-night-sky no-underline"
+                  >
+                    <span
+                      className="material-icons-round text-2xl text-tourist-flower"
+                      aria-hidden="true"
+                    >
+                      call
+                    </span>
+                    {site.properties.phone}
+                  </a>
+                  <span
+                    className="material-icons-round text-3xl text-tourist-flower"
+                    aria-hidden="true"
+                  >
+                    local_taxi
+                  </span>
+                  <p className="m-0 text-xs">{site.properties.address}</p>
+                </article>
+              </Popup>
+            </Marker>
+          ))}
 
         {selectedOfficialLocation && (
           <Marker

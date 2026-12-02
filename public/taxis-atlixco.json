@@ -1,0 +1,63 @@
+{
+  "type": "FeatureCollection",
+  "name": "taxis-atlixco",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "taxi-central-de-taxis-monarca-atlixco",
+      "properties": {
+        "kind": "taxi_site",
+        "name": "Central de taxis Monarca atlixco",
+        "phone": "244 445 3131",
+        "address": "C. 24 Ote. 203 col, Benito Juárez, 74220 Atlixco, Pue."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -98.4312,
+          18.9048
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "taxi-central-de-taxis-la-especial-atlixco",
+      "properties": {
+        "kind": "taxi_site",
+        "name": "Central de Taxis la Especial Atlixco",
+        "phone": "244 115 1589",
+        "address": "Sierra del Ajusco 1504, Empleado Federal, 74260 Atlixco, Pue."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -98.4418,
+          18.9101
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "taxi-central-de-taxis-kamy",
+      "properties": {
+        "kind": "taxi_site",
+        "name": "CENTRAL DE TAXIS KAMY",
+        "phone": "244 444 7202",
+        "address": "Calle 2 Nte 2209, San Juan II o Los Volcanes, Benito Juárez, 74220 Atlixco, Pue."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -98.4321,
+          18.9085
+        ]
+      }
+    }
+  ]
+}
