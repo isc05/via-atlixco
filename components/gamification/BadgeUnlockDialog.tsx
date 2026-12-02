@@ -32,7 +32,7 @@ export default function BadgeUnlockDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="badge-unlock-title"
-      className="fixed inset-0 z-[3000] flex items-center justify-center bg-night-sky/70 p-4"
+      className="fixed inset-0 z-3000 flex items-center justify-center bg-night-sky/70 p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
